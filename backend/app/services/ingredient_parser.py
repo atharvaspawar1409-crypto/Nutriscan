@@ -13,9 +13,13 @@ Steps:
 
 from __future__ import annotations
 
+import itertools
+import json
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
 
 # --------------------------------------------------------------------------- normalisation
 
@@ -37,6 +41,80 @@ def _fix_ocr_token(match: re.Match) -> str:
     return token
 
 
+# OCR look-alikes: characters Tesseract returns in place of letters on curved or glossy packs.
+_LOOKALIKES = {
+    "0": "o", "1": "il", "2": "z", "3": "e", "4": "a", "5": "s", "6": "b", "7": "t", "8": "b", "9": "og",
+    ":": "i", "|": "il", "!": "il",
+}
+_LOOKALIKE_TOKEN = re.compile(r"[a-z0-9:|!]+")
+_DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+
+@lru_cache(maxsize=1)
+def _known_words() -> frozenset[str]:
+    """Words a garbled token may be repaired into: common label words plus allergen terms."""
+    words: set[str] = set()
+    for line in (_DATA_DIR / "ingredient_words.txt").read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            words.add(line.lower())
+    data = json.loads((_DATA_DIR / "allergen_dictionary.json").read_text(encoding="utf-8"))
+    for allergen in data.get("allergens", []):
+        for term in [*allergen.get("terms", []), *allergen.get("primary_terms", [])]:
+            words.update(w for w in re.findall(r"[a-z]+", term.lower()) if len(w) >= 4)
+    return frozenset(words)
+
+
+def _repair_lookalikes(match: re.Match) -> str:
+    """'19d:zed' -> 'iodized'. Conservative: the token must be mostly letters, and a look-alike
+    substitution must produce an exact known word; otherwise the token is left unchanged."""
+    token = match.group(0)
+    odd = [i for i, ch in enumerate(token) if not ch.isalpha()]
+    letters = len(token) - len(odd)
+    if not odd or len(token) < 4 or letters < 2 or letters * 2 < len(token) or len(odd) > 4:
+        return token
+    if _LEGIT_ALNUM.match(token) or token.isdigit():
+        return token
+    options = [_LOOKALIKES.get(token[i], "") for i in odd]
+    if not all(options):
+        return token
+    known = _known_words()
+    chars = list(token)
+    for combo in itertools.product(*options):
+        for i, ch in zip(odd, combo):
+            chars[i] = ch
+        candidate = "".join(chars)
+        if candidate in known:
+            return candidate
+    return token
+
+
+_PERCENT_CLOSE_RE = re.compile(r"(\(\s*\d+(?:\.\d+)?\s*%)\s*[|l1i\]}]?(?=\s*[,;.]|\s|$)")
+
+
+def _repair_brackets(text: str) -> str:
+    """Fix brackets OCR commonly breaks: "(90%|" or "(90%" -> "(90%)", and a stray "|" that
+    stands for a closing bracket. Without this, one broken bracket would make every later
+    ingredient look like part of the first one."""
+    text = _PERCENT_CLOSE_RE.sub(r"\1)", text)
+    out: list[str] = []
+    depth = 0
+    for ch in text:
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth = max(0, depth - 1)
+        elif ch == "|":
+            if depth:
+                depth -= 1
+                out.append(")")
+            else:
+                out.append(" ")
+            continue
+        out.append(ch)
+    return "".join(out)
+
+
 def normalize_text(text: str) -> str:
     """Lowercase and clean text while keeping its meaning. Used for labels AND dictionary terms."""
     text = unicodedata.normalize("NFKC", text or "")
@@ -47,7 +125,9 @@ def normalize_text(text: str) -> str:
     text = text.replace("\r", "\n").replace("\n", " ").replace("\t", " ")
     text = text.lower()
     text = re.sub(r"(?<=[a-z])\|(?=[a-z])", "l", text)  # "mi|k" -> "milk"
+    text = _LOOKALIKE_TOKEN.sub(_repair_lookalikes, text)  # "19d:zed" -> "iodized"
     text = re.sub(r"[a-z0-9]+", _fix_ocr_token, text)
+    text = _repair_brackets(text)
     text = text.replace("'", "")  # "brewer's" -> "brewers", "za'atar" -> "zaatar"
     text = re.sub(r"(?<=[a-z0-9])-(?=[a-z0-9])", " ", text)  # "gluten-free" -> "gluten free"
     text = re.sub(r"\s+([,.;:)\]])", r"\1", text)

@@ -1,3 +1,4 @@
+import pytest
 from app.services.ingredient_parser import clean_ingredient, normalize_text, parse_label
 
 
@@ -85,3 +86,43 @@ def test_excerpt_points_at_ingredient():
     parsed = parse_label("Ingredients: sugar, whey powder, salt")
     whey = next(i for i in parsed.ingredients if i.text == "whey powder")
     assert "whey powder" in parsed.excerpt(whey)
+
+
+# --- Regression: cornflakes label scanned on a phone (2026-12-09) ---
+
+CORNFLAKES_OCR = (
+    "INGREDIENTS: Corn grits (90%|, Sugar, Cereal extract 19d:zed salt, Vitamins, "
+    "Antioxidant {INS 3076}, Minerals."
+)
+
+
+def test_ocr_broken_percentage_bracket_does_not_swallow_later_ingredients():
+    parsed = parse_label(CORNFLAKES_OCR)
+    by_name = {i.text: i.parent for i in parsed.ingredients}
+    assert by_name["sugar"] is None
+    assert by_name["cereal extract iodized salt"] is None
+    assert by_name["ins 3076"] == "antioxidant"
+    assert not parsed.unbalanced_brackets
+
+
+@pytest.mark.parametrize("raw", ["corn grits (90%, sugar", "corn grits (90%l, sugar", "corn grits (90% ] sugar"])
+def test_unclosed_percentage_brackets_are_closed(raw):
+    assert normalize_text(raw).startswith("corn grits (90%)")
+
+
+def test_stray_pipe_closes_open_bracket_or_becomes_space():
+    assert normalize_text("chocolate (cocoa, sugar| milk") == "chocolate (cocoa, sugar) milk"
+    assert normalize_text("salt | sugar") == "salt sugar"
+
+
+@pytest.mark.parametrize(
+    ("garbled", "fixed"),
+    [("19d:zed salt", "iodized salt"), ("wh3at flour", "wheat flour"), ("5ugar", "sugar"), ("c0rn", "corn")],
+)
+def test_lookalike_misreads_are_repaired_to_known_words(garbled, fixed):
+    assert normalize_text(garbled) == fixed
+
+
+@pytest.mark.parametrize("token", ["ins 322", "e471", "vitamin b12", "omega3", "100g", "x9z:q", "salt:"])
+def test_lookalike_repair_leaves_codes_and_unknown_tokens_alone(token):
+    assert normalize_text(token) == token
