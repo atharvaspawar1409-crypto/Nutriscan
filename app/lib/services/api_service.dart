@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
+
 import 'package:http/http.dart' as http;
 
 import '../config/app_config.dart';
@@ -132,9 +134,13 @@ class ApiService {
   AppException _wrap(Object e, String fallback) {
     if (e is AppException) return e;
     if (e is SocketException || e is http.ClientException) {
-      return const AppException(
-        'Can\'t reach the scanning server. Check your internet connection, and that the NutriScan '
-        'server is running.',
+      // Debug builds talk to a server on the developer's laptop, so the usual cause is
+      // the phone being on a different Wi-Fi. Release builds use a hosted server.
+      return AppException(
+        kDebugMode
+            ? 'Can\'t reach the scanning server at ${AppConfig.apiBaseUrl}. Make sure your phone is on '
+                'the same Wi-Fi as the laptop, and that the server is running.'
+            : 'Can\'t reach the scanning server. Check your internet connection and try again.',
         code: 'backend_unreachable',
         retryable: true,
       );
