@@ -9,7 +9,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import allergens, health, scan
+from app.api.routes import allergens, alternatives, health, scan
 from app.config import get_settings
 from app.core.errors import register_error_handlers
 from app.services.allergen_dictionary import get_dictionary
@@ -45,6 +45,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(scan.router)
     app.include_router(allergens.router)
+    app.include_router(alternatives.router)
     return app
 
 

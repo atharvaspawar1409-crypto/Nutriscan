@@ -9,7 +9,7 @@ opencv-python-headless==5.1.0.95
 numpy==2.5.5
 pytesseract==0.3.13
 PyJWT[crypto]==2.15.1
+httpx==0.29.0  # Open Food Facts lookups (safe alternatives)
 
 # Testing
 pytest==9.2.0
-httpx==0.29.0

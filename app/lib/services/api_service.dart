@@ -11,6 +11,7 @@ import '../models/allergen_model.dart';
 import '../models/scan_model.dart';
 import '../utils/constants.dart';
 import 'app_exception.dart';
+import 'product_service.dart';
 
 /// Thrown when the photo isn't good enough to read. Carries tips to show the user.
 class ImageQualityException extends AppException {
@@ -102,6 +103,25 @@ class ApiService {
       return AnalysisResult.fromMap(_decode(res));
     } catch (e) {
       throw _wrap(e, 'We couldn\'t analyse the ingredients. Please try again.');
+    }
+  }
+
+  /// GET /api/alternatives: real products (from Open Food Facts) whose listed ingredients and
+  /// allergen tags don't include any of [allergens].
+  Future<AlternativesPage> findAlternatives({required String query, required List<String> allergens}) async {
+    _ensureConfigured();
+    final token = await tokenProvider();
+    final uri = _uri('/api/alternatives').replace(queryParameters: {
+      'q': query.trim(),
+      'allergens': allergens.join(','),
+    });
+    try {
+      final res = await _client
+          .get(uri, headers: {'Authorization': 'Bearer $token'})
+          .timeout(const Duration(seconds: 35)); // the server searches an outside database
+      return AlternativesPage.fromMap(_decode(res));
+    } catch (e) {
+      throw _wrap(e, 'We couldn\'t look up alternatives. Please try again.');
     }
   }
 

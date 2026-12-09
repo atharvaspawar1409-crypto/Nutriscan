@@ -11,6 +11,7 @@ import '../theme/app_colors.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/result_card.dart';
 import '../widgets/state_views.dart';
+import 'alternatives_screen.dart';
 import 'scanner_screen.dart';
 
 /// Shows an analysis. Used right after a scan (can be saved) and for saved scans from history.
@@ -77,6 +78,21 @@ class _ScanResultsScreenState extends State<ScanResultsScreen> {
   void _scanAnother() {
     Navigator.of(context).popUntil((r) => r.isFirst);
     startScanFlow(context);
+  }
+
+  void _openAlternatives() {
+    final state = AppScope.read(context);
+    // A saved scan remembers which profile it was checked for; use it if it still exists.
+    final profile = widget.profile ??
+        state.profiles.where((p) => p.id == widget.record?.profileId).firstOrNull ??
+        state.activeProfile;
+    final name = widget.productName.trim();
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => AlternativesScreen(
+        profile: profile,
+        initialQuery: name.isEmpty || name == 'Unnamed scan' ? null : name,
+      ),
+    ));
   }
 
   @override
@@ -146,6 +162,16 @@ class _ScanResultsScreenState extends State<ScanResultsScreen> {
       _IngredientsPanel(analysis: analysis, ocrConfidence: widget.ocrConfidence),
       const SizedBox(height: 16),
       InfoBanner(icon: Icons.shield_outlined, title: 'Important', message: analysis.disclaimer),
+      if (analysis.status != ScanStatus.green) ...[
+        const SizedBox(height: 16),
+        CustomButton(
+          key: const Key('find_alternatives'),
+          label: 'Find safe alternatives',
+          icon: Icons.swap_horiz_rounded,
+          variant: ButtonVariant.secondary,
+          onPressed: _openAlternatives,
+        ),
+      ],
       const SizedBox(height: 20),
       if (widget.record == null) ...[
         CustomButton(

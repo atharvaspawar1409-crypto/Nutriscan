@@ -43,7 +43,7 @@ class DashboardScreen extends StatelessWidget {
           () => _open(context, const AllergyProfileScreen())),
       (Icons.history_rounded, 'Scan History', 'Your saved scans', const Color(0xFF3E9C9C),
           () => _open(context, const ScanHistoryScreen())),
-      (Icons.swap_horiz_rounded, 'Safe Alternatives', 'Compare other products', AppColors.success,
+      (Icons.swap_horiz_rounded, 'Safe Alternatives', 'Products without your allergens', AppColors.success,
           () => _open(context, const AlternativesScreen())),
       (Icons.menu_book_rounded, 'Nutrition Insights', 'Learn to read labels', const Color(0xFFD08A3E),
           () => _open(context, const NutritionInsightsScreen())),
