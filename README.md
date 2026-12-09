@@ -1,0 +1,83 @@
+# NutriScan
+
+**Know What's Inside. Choose With Confidence.**
+
+NutriScan is an Android app that helps people with food allergies read packaged-food labels. You photograph
+the ingredient list, check the text the app reads, and NutriScan compares it with the allergens in your
+allergy profile. It shows a clear result with the reason for every match.
+
+> NutriScan is a reading aid, not a medical device. It never says a product is "safe". A green result means
+> only that *no selected allergen was found in the readable text*. Always check the full packaging.
+
+| Result | Meaning |
+|--------|---------|
+| 🔴 **Potential allergen detected** | A selected allergen or one of its other names appears in the ingredients. |
+| 🟡 **Manual verification required** | Something is unclear: an ambiguous ingredient, unreadable text, or an unclear "may contain" statement. |
+| 🟢 **No selected allergen detected** | The readable text was analysed and nothing matched. This does not guarantee the product is allergen-free. |
+
+## What's in this repository
+
+```
+nutriscan/
+├── app/          Flutter app (Android first, iOS-ready structure)
+├── backend/      FastAPI server: OpenCV image clean-up, Tesseract OCR, allergen engine
+├── supabase/     Database migration (tables, security rules) and database tests
+└── docs/         Setup, testing, architecture and APK build guides
+```
+
+## Features
+
+- **Accounts.** Sign up, email confirmation, log in, password reset, staying logged in, log out and account deletion (Supabase Auth).
+- **Allergy profiles.** Several profiles (for example "Me", "Mum"), 9 common allergens as chips, your own custom allergens, notes, and one active profile.
+- **Scanner.** Live camera with a guide frame, flash, gallery upload, crop and rotate.
+- **Photo checks.** Blur, darkness, glare, tiny text, cut-off labels and "no text" are caught *before* reading, with a tip to fix each one.
+- **Text reading (OCR).** The server cleans up the image (OpenCV), then reads it (Tesseract). You can edit the text before analysis, because OCR makes mistakes.
+- **Allergen engine.** Exact, phrase, synonym and context matches, careful fuzzy matching and ambiguous terms. "May contain" statements are listed separately.
+- **Results.** A status shown by colour, icon *and* text, an explanation for each match, a "check these yourself" list and the full ingredient list.
+- **History.** Saved scans with search, result and date filters, details, deleting one scan and clearing all.
+- **Safe alternatives.** Shows only verified product records. The product database is empty by default, so you see an honest "not available yet" message, never invented products.
+- **Nutrition insights.** General, educational label-reading guides. These are not medical advice.
+- **Notifications.** Created only when something real happens: account created, profile changed, scan saved.
+
+## Quick start
+
+New to Flutter or Python? Follow **[docs/SETUP.md](docs/SETUP.md)** step by step. In short:
+
+```powershell
+# 1. Backend
+cd backend
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env        # then fill in SUPABASE_URL
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+# 2. App (in a second terminal)
+cd app
+Copy-Item config\dev.example.json config\dev.json   # then fill in the three values
+flutter pub get
+flutter run --dart-define-from-file=config/dev.json
+```
+
+## Documentation
+
+| Guide | What it covers |
+|-------|----------------|
+| [docs/SETUP.md](docs/SETUP.md) | Installing tools, creating the Supabase project, configuring and running everything, moving to another computer |
+| [docs/TESTING.md](docs/TESTING.md) | Automated tests (Flutter, backend, database) and a manual test checklist for a phone |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the parts fit together, the scan pipeline, database design, security and privacy |
+| [docs/BUILD_APK.md](docs/BUILD_APK.md) | Building an APK to share, release signing, and what a public release needs |
+| [backend/README.md](backend/README.md) | API endpoints and how to extend the allergen dictionary |
+
+## Privacy in one paragraph
+
+Label photos are sent to the NutriScan server only to be read. The server keeps them in memory and never
+writes them to disk or cloud storage. On the phone, photos are kept in the app's private cache and deleted
+as soon as you leave the scanner. Only the **text** and the **result** are saved, and only if you tap
+*Save scan*. They go to your private Supabase tables, which Row Level Security locks to your account.
+Passwords are handled only by Supabase Auth.
+
+## Tech stack
+
+Flutter 3.50 · Dart 3.14 · Material 3 · Google Fonts (Poppins, Cormorant Garamond, bundled) · flutter_animate ·
+camera · image_picker · image_cropper · supabase_flutter — Python 3.14 · FastAPI · OpenCV · Tesseract 5 ·
+Pydantic — Supabase Auth, Postgres, Row Level Security.

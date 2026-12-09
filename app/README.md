@@ -1,17 +1,14 @@
-# nutriscan
+# NutriScan app (Flutter)
 
-AI-assisted food allergen label scanner
+The Android app for NutriScan. See the main [README](../README.md) and the guides in [docs/](../docs):
 
-## Getting Started
+- Setup and running on a phone: [docs/SETUP.md](../docs/SETUP.md)
+- Tests: `flutter analyze` and `flutter test` ([docs/TESTING.md](../docs/TESTING.md))
+- Code structure: [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md)
+- Building an APK: [docs/BUILD_APK.md](../docs/BUILD_APK.md)
 
-This project is a starting point for a Flutter application.
+Run with your config (copy `config/dev.example.json` to `config/dev.json` first):
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```powershell
+flutter run --dart-define-from-file=config/dev.json
+```

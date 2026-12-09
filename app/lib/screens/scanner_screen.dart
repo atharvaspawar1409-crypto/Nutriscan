@@ -34,6 +34,8 @@ Future<void> startScanFlow(BuildContext context) async {
     if (!context.mounted) return;
   }
   await Navigator.push(context, MaterialPageRoute(builder: (_) => const ScannerScreen()));
+  // The whole scan flow sits above the scanner, so once it closes no screen shows the photo.
+  await state.services.scanner.deleteTemporaryImages();
 }
 
 class ScannerScreen extends StatefulWidget {
@@ -150,7 +152,7 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
         _flashOn = false;
       }
       if (!mounted) return;
-      await _openPreview(File(shot.path));
+      await _openPreview(AppScope.read(context).services.scanner.track(File(shot.path)));
     } catch (_) {
       if (mounted) showAppSnack(context, 'Could not take the photo. Please try again.', error: true);
     } finally {

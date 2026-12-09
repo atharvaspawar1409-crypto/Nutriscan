@@ -16,6 +16,31 @@ class ScannerService {
   final ImagePicker _picker;
   final ImageCropper _cropper;
 
+  /// Photos this scan created in the app's private cache (camera shot, gallery copy, crop).
+  final Set<String> _temporary = {};
+
+  /// Remembers a photo file so it can be deleted when the scan flow ends.
+  File track(File file) {
+    // Only files inside the app's own cache are ours to delete, never the user's gallery originals.
+    if (file.path.replaceAll(r'\', '/').contains('/cache/')) _temporary.add(file.path);
+    return file;
+  }
+
+  /// Deletes every tracked photo. Called when the user leaves the scanner, so label photos
+  /// never stay on the phone after the scan (only the text and result are saved, if chosen).
+  Future<void> deleteTemporaryImages() async {
+    final paths = _temporary.toList();
+    _temporary.clear();
+    for (final path in paths) {
+      try {
+        final file = File(path);
+        if (await file.exists()) await file.delete();
+      } catch (_) {
+        // A file that can't be deleted now lives in the cache, which Android may clear itself.
+      }
+    }
+  }
+
   /// Returns null when the user cancels.
   Future<File?> pickFromGallery() async {
     try {
@@ -26,7 +51,7 @@ class ScannerService {
         imageQuality: 92,
         requestFullMetadata: false,
       );
-      return file == null ? null : File(file.path);
+      return file == null ? null : track(File(file.path));
     } on PlatformException catch (e) {
       if (e.code.contains('denied') || e.code.contains('permission')) {
         throw const AppException(
@@ -59,7 +84,7 @@ class ScannerService {
           IOSUiSettings(title: 'Crop the ingredient list', aspectRatioLockEnabled: false),
         ],
       );
-      return cropped == null ? null : File(cropped.path);
+      return cropped == null ? null : track(File(cropped.path));
     } catch (_) {
       throw const AppException('Could not open the crop tool. You can still continue without cropping.');
     }
