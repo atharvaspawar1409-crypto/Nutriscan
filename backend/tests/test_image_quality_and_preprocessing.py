@@ -1,7 +1,11 @@
+from pathlib import Path
+
 import cv2
 import numpy as np
+import pytest
 
 from app.services import image_preprocessing as ip
+from app.services import ocr_service
 from app.services.image_quality import assess_quality
 from tests.conftest import make_label_image
 
@@ -96,3 +100,48 @@ def test_deskew_straightens_rotated_text(label_image):
     assert abs(corrected) > 3, corrected
     assert abs(ip.estimate_skew(fixed)) < 1.0
     assert abs(ip.estimate_skew(gray)) < 1.0
+
+
+# --- Regression: big white "WHEAT" on a dark package (real phone photo, 2026-12-09) ---
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def _big_light_on_dark(word: str = "WHEAT") -> np.ndarray:
+    """Dark package with one huge light word, the way a front-of-pack allergen callout looks."""
+    img = np.full((600, 1200, 3), 35, dtype=np.uint8)
+    cv2.putText(img, word, (60, 330), cv2.FONT_HERSHEY_SIMPLEX, 7, (235, 235, 240), 22, cv2.LINE_AA)
+    rng = np.random.default_rng(1)
+    noise = rng.integers(0, 25, img.shape, dtype=np.uint8)  # sensor grain / dust specks
+    return cv2.add(img, noise)
+
+
+def test_large_light_text_on_dark_is_accepted():
+    report = assess_quality(_big_light_on_dark())
+    codes = [i.code for i in report.issues]
+    assert report.acceptable, codes
+    assert "no_text_found" not in codes
+    assert "text_too_small" not in codes  # noise specks must not outvote the real letters
+
+
+def test_short_text_warns_instead_of_blocking():
+    report = assess_quality(_big_light_on_dark("SOY"))
+    assert report.acceptable
+    assert "little_text" in [i.code for i in report.warnings] or report.text_regions >= 15
+
+
+def test_real_photo_of_white_wheat_on_dark_is_accepted():
+    img = cv2.imread(str(FIXTURES / "wheat_light_on_dark.jpg"))
+    assert img is not None
+    report = assess_quality(img)
+    assert report.acceptable, [i.code for i in report.issues]
+
+
+@pytest.mark.tesseract
+def test_real_photo_of_white_wheat_on_dark_is_read():
+    ocr_service.configure_tesseract()
+    if not ocr_service.is_tesseract_available():
+        pytest.skip("Tesseract is not installed")
+    img = cv2.imread(str(FIXTURES / "wheat_light_on_dark.jpg"))
+    result = ocr_service.extract_text(ip.preprocess(img))
+    assert "WHEAT" in result.text.upper()

@@ -27,7 +27,8 @@ DARK_WARNING = 80.0
 BRIGHT_BLOCKING = 235.0
 LOW_CONTRAST_BLOCKING = 12.0
 LOW_CONTRAST_WARNING = 25.0
-MIN_TEXT_COMPONENTS = 15
+MIN_TEXT_COMPONENTS = 15  # fewer than this: probably not a full ingredient list (warning)
+MIN_TEXT_BLOCKING = 3  # fewer than this: no readable text at all (blocking)
 SMALL_TEXT_PX = 9  # median character height in the ORIGINAL image
 EDGE_TEXT_RATIO = 0.18
 
@@ -75,15 +76,17 @@ def blur_score(gray: np.ndarray) -> float:
     return float(cv2.Laplacian(gray, cv2.CV_64F).var())
 
 
-def find_text_components(gray: np.ndarray) -> list[tuple[int, int, int, int]]:
-    """Return bounding boxes (x, y, w, h) of blobs that are shaped like printed characters."""
-    binary = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 25, 15)
+def _components(gray: np.ndarray, block: int, dark_text: bool) -> list[tuple[int, int, int, int]]:
+    """Character-shaped blobs for one text polarity (dark-on-light or light-on-dark)."""
+    mode = cv2.THRESH_BINARY_INV if dark_text else cv2.THRESH_BINARY
+    c = 15 if dark_text else -15
+    binary = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_MEAN_C, mode, block, c)
     count, _, stats, _ = cv2.connectedComponentsWithStats(binary, connectivity=8)
     img_h = gray.shape[0]
     boxes: list[tuple[int, int, int, int]] = []
     for i in range(1, count):
         x, y, w, h, area = stats[i]
-        if h < 3 or h > img_h * 0.25 or area < 6:
+        if h < 3 or h > img_h * 0.6 or area < 6:  # big headline letters can fill half the frame
             continue
         if w > h * 4 or w < 1:
             continue
@@ -92,6 +95,34 @@ def find_text_components(gray: np.ndarray) -> list[tuple[int, int, int, int]]:
             continue
         boxes.append((int(x), int(y), int(w), int(h)))
     return boxes
+
+
+def find_text_components(gray: np.ndarray) -> list[tuple[int, int, int, int]]:
+    """Return bounding boxes (x, y, w, h) of blobs that are shaped like printed characters.
+
+    Labels can have dark text on a light background or light text on a dark one, and
+    letters can be small or very large, so several window sizes and both polarities are
+    tried and the reading that finds the most characters wins.
+    """
+    width = gray.shape[1]
+    big_block = max(25, (width // 12) | 1)  # odd window wide enough for large, bold letters
+    best: list[tuple[int, int, int, int]] = []
+    for block in sorted({25, big_block}):
+        for dark_text in (True, False):
+            boxes = _components(gray, block, dark_text)
+            if len(boxes) > len(best):
+                best = boxes
+    return best
+
+
+def _area_weighted_median_height(boxes: list[tuple[int, int, int, int]]) -> float:
+    """Typical character height, weighted by blob area so that a few real letters are not
+    outvoted by many tiny specks of background noise (dust, glare, sensor grain)."""
+    ordered = sorted(boxes, key=lambda b: b[3])
+    weights = np.array([b[2] * b[3] for b in ordered], dtype=float)
+    cumulative = np.cumsum(weights)
+    index = int(np.searchsorted(cumulative, cumulative[-1] / 2))
+    return float(ordered[index][3])
 
 
 def assess_quality(image: np.ndarray) -> QualityReport:
@@ -104,7 +135,7 @@ def assess_quality(image: np.ndarray) -> QualityReport:
     contrast = float(gray.std())
     text_gray, text_scale = _resize_to_width(gray_full, min(width, TEXT_ANALYSIS_MAX_WIDTH))
     boxes = find_text_components(text_gray)
-    median_h = float(np.median([b[3] for b in boxes])) / text_scale if boxes else None
+    median_h = _area_weighted_median_height(boxes) / text_scale if boxes else None
 
     issues: list[QualityIssue] = []
 
@@ -134,10 +165,13 @@ def assess_quality(image: np.ndarray) -> QualityReport:
         issues.append(QualityIssue("slightly_blurry", "The photo is slightly blurry, so some words may be misread.",
                                    "Hold the phone steady and let the camera focus.", "warning"))
 
-    if len(boxes) < MIN_TEXT_COMPONENTS and not any(i.severity == "blocking" for i in issues):
+    if len(boxes) < MIN_TEXT_BLOCKING and not any(i.severity == "blocking" for i in issues):
         issues.append(QualityIssue("no_text_found", "We couldn't find readable text in this photo.",
                                    "Point the camera at the ingredient list on the package.", "blocking"))
     elif boxes:
+        if few_text:
+            issues.append(QualityIssue("little_text", "Only a little text was found in this photo.",
+                                       "Make sure the whole ingredient list is in the photo.", "warning"))
         if median_h is not None and median_h < SMALL_TEXT_PX:
             issues.append(QualityIssue("text_too_small", "The text in the photo is very small.",
                                        "Move the camera closer so the ingredient text is larger.", "warning"))
