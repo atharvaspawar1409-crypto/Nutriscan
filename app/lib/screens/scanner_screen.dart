@@ -53,6 +53,8 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
   bool _flashSupported = true;
   String? _cameraError;
   bool _permissionDenied = false;
+  Offset? _focusPoint; // shown as a focus ring after a tap
+  DateTime? _lastFocusAt;
 
   @override
   void initState() {
@@ -93,7 +95,9 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
       }
       final back = cameras.firstWhere((c) => c.lensDirection == CameraLensDirection.back,
           orElse: () => cameras.first);
-      final controller = CameraController(back, ResolutionPreset.veryHigh,
+      // ultraHigh = 4K (about 8 MP): sharp enough for small label print, and the JPEG stays well
+      // under the 8 MB upload limit. (veryHigh is only 1080p, which blurred small text.)
+      final controller = CameraController(back, ResolutionPreset.ultraHigh,
           enableAudio: false, imageFormatGroup: ImageFormatGroup.jpeg);
       await controller.initialize();
       try {
@@ -141,11 +145,37 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
     }
   }
 
+  /// Focus and expose on [point] (0..1 in preview coordinates). Ignored where unsupported.
+  Future<void> _focusAt(Offset point) async {
+    final c = _controller;
+    if (c == null || !c.value.isInitialized) return;
+    _lastFocusAt = DateTime.now();
+    if (mounted) setState(() => _focusPoint = point);
+    try {
+      if (c.value.focusPointSupported) await c.setFocusPoint(point);
+      if (c.value.exposurePointSupported) await c.setExposurePoint(point);
+    } catch (_) {
+      // Some devices reject metering points; continuous autofocus still works.
+    }
+    Future.delayed(const Duration(milliseconds: 1200), () {
+      if (mounted && _lastFocusAt != null && DateTime.now().difference(_lastFocusAt!).inMilliseconds >= 1100) {
+        setState(() => _focusPoint = null);
+      }
+    });
+  }
+
   Future<void> _capture() async {
     final c = _controller;
     if (c == null || !c.value.isInitialized || _capturing) return;
     setState(() => _capturing = true);
     try {
+      // Re-focus on the scan frame (centre) unless the user just tapped to focus somewhere,
+      // then give the lens a moment to settle so small print is sharp.
+      final recentTap = _lastFocusAt != null && DateTime.now().difference(_lastFocusAt!).inSeconds < 3;
+      if (!recentTap && c.value.focusPointSupported) {
+        await _focusAt(const Offset(0.5, 0.5));
+        await Future.delayed(const Duration(milliseconds: 600));
+      }
       final shot = await c.takePicture();
       if (_flashOn) {
         await c.setFlashMode(FlashMode.off);
@@ -219,7 +249,7 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
                           onManual: _typeManually,
                         )
                       : ready
-                          ? _Viewfinder(controller: controller)
+                          ? _Viewfinder(controller: controller, focusPoint: _focusPoint, onFocus: _focusAt)
                           : const LoadingWidget(message: 'Starting camera…'),
             ),
             _Controls(
@@ -236,9 +266,11 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
 }
 
 class _Viewfinder extends StatelessWidget {
-  const _Viewfinder({required this.controller});
+  const _Viewfinder({required this.controller, required this.focusPoint, required this.onFocus});
 
   final CameraController controller;
+  final Offset? focusPoint;
+  final ValueChanged<Offset> onFocus;
 
   @override
   Widget build(BuildContext context) {
@@ -248,23 +280,47 @@ class _Viewfinder extends StatelessWidget {
       return Stack(
         fit: StackFit.expand,
         children: [
-          ClipRect(
-            child: FittedBox(
-              fit: BoxFit.cover,
-              child: SizedBox(
-                width: constraints.maxWidth,
-                height: constraints.maxWidth * controller.value.aspectRatio,
-                child: CameraPreview(controller),
+          GestureDetector(
+            // Tap anywhere to focus there (helps with small or curved labels).
+            onTapUp: (d) => onFocus(Offset(
+              (d.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0),
+              (d.localPosition.dy / constraints.maxHeight).clamp(0.0, 1.0),
+            )),
+            child: ClipRect(
+              child: FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: constraints.maxWidth,
+                  height: constraints.maxWidth * controller.value.aspectRatio,
+                  child: CameraPreview(controller),
+                ),
               ),
             ),
           ),
           // Dim everything outside the scan frame
           IgnorePointer(child: CustomPaint(painter: _DimPainter(Size(frameW, frameH)))),
-          Center(
-            child: SizedBox(
-              width: frameW,
-              height: frameH,
-              child: CustomPaint(painter: _FrameCornersPainter()),
+          if (focusPoint != null)
+            Positioned(
+              left: focusPoint!.dx * constraints.maxWidth - 32,
+              top: focusPoint!.dy * constraints.maxHeight - 32,
+              child: IgnorePointer(
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.white, width: 2),
+                  ),
+                ),
+              ),
+            ),
+          IgnorePointer(
+            child: Center(
+              child: SizedBox(
+                width: frameW,
+                height: frameH,
+                child: CustomPaint(painter: _FrameCornersPainter()),
+              ),
             ),
           ),
           Positioned(
@@ -280,7 +336,7 @@ class _Viewfinder extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
-                  'Fit the whole ingredient list inside the frame. Hold steady, avoid glare.',
+                  'Fit the whole ingredient list inside the frame. Tap to focus, hold steady, avoid glare.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.white),
                 ),

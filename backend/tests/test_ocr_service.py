@@ -70,3 +70,43 @@ def test_real_tesseract_reads_clear_label(label_image):
     assert "wheat flour" in names
     assert "milk solids" in names
     assert any("peanut" in s for s in parsed.precautionary_statements)
+
+
+# --- Noise lines from packaging graphics next to a tightly cropped ingredient list (2026-12-09) ---
+
+
+def lines_data(lines):
+    """lines: list of (words, confidences) -> Tesseract-style dict, one line each."""
+    data = {"text": [], "conf": [], "block_num": [], "par_num": [], "line_num": []}
+    for n, (words, confs) in enumerate(lines, start=1):
+        for w, c in zip(words, confs):
+            data["text"].append(w)
+            data["conf"].append(c)
+            data["block_num"].append(1)
+            data["par_num"].append(1)
+            data["line_num"].append(n)
+    return data
+
+
+def test_low_confidence_gibberish_lines_are_dropped_and_do_not_lower_confidence():
+    result = ocr_service._data_to_result(lines_data([
+        (["~=#", "\\|", "Vw", "jjk"], [12, 20, 15, 18]),
+        (["Ingredients:", "Wheat", "flour,", "sugar,", "salt."], [91, 88, 90, 86, 89]),
+        (["r%", "{|", "xq"], [25, 10, 30]),
+    ]), "t")
+    assert result.text == "Ingredients: Wheat flour, sugar, salt."
+    assert result.confidence > 85
+
+
+def test_badly_read_real_ingredient_lines_are_kept_for_the_user_to_fix():
+    result = ocr_service._data_to_result(lines_data([
+        (["Ingredients:", "corn", "grits"], [90, 85, 80]),
+        (["Sug", "r,", "cereal", "extract,", "INS", "322"], [35, 30, 40, 38, 33, 36]),
+    ]), "t")
+    assert "cereal extract" in result.text
+    assert "INS 322" in result.text
+
+
+def test_a_single_line_is_never_dropped():
+    result = ocr_service._data_to_result(lines_data([(["~=#", "Vw"], [10, 12])]), "t")
+    assert result.text == "~=# Vw"

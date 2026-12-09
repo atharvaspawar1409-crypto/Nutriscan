@@ -7,6 +7,7 @@ computer running the backend. pytesseract only calls it.
 from __future__ import annotations
 
 import logging
+import re
 import os
 import shutil
 from dataclasses import dataclass
@@ -79,10 +80,27 @@ def detect_orientation(gray: np.ndarray) -> int:
     return int(info.get("rotate", 0))
 
 
+JUNK_LINE_MAX_CONFIDENCE = 45.0  # a junk line must ALSO be mostly non-words to be dropped
+_REAL_TOKEN = re.compile(r"^(?:[A-Za-z]*[AEIOUYaeiouy][A-Za-z]*|\d+(?:[.,]\d+)?%?|[A-Za-z]{1,3}\d{2,4}[a-z]?)[,.;:()]*$")
+
+
+def _is_junk_line(words: list[str], confs: list[float]) -> bool:
+    """A line of OCR noise from packaging graphics, barcodes or text cut off at the crop edge:
+    low confidence AND mostly tokens that are not words, numbers or additive codes.
+    Real ingredient lines (even badly read ones) are kept so the user can correct them."""
+    if any("ingred" in w.lower() for w in words):
+        return False
+    if float(np.mean(confs)) >= JUNK_LINE_MAX_CONFIDENCE:
+        return False
+    stripped = [w.strip("()[]{},.;:'\"") for w in words]
+    real = sum(1 for w in stripped if len(w) >= 2 and _REAL_TOKEN.match(w))
+    return real < max(1, len(words)) * 0.5
+
+
 def _data_to_result(data: dict, variant: str) -> OcrResult:
-    """Rebuild text line by line from Tesseract's word-level output and compute confidence."""
-    lines: dict[tuple[int, int, int], list[str]] = {}
-    confidences: list[float] = []
+    """Rebuild text line by line from Tesseract's word-level output and compute confidence.
+    Lines of obvious noise are dropped so they neither clutter the text nor drag down confidence."""
+    lines: dict[tuple[int, int, int], list[tuple[str, float]]] = {}
     n = len(data.get("text", []))
     for i in range(n):
         word = str(data["text"][i]).strip()
@@ -93,9 +111,22 @@ def _data_to_result(data: dict, variant: str) -> OcrResult:
         if not word or conf < 0:
             continue
         key = (int(data["block_num"][i]), int(data["par_num"][i]), int(data["line_num"][i]))
-        lines.setdefault(key, []).append(word)
-        confidences.append(conf)
-    text = "\n".join(" ".join(words) for _, words in sorted(lines.items()))
+        lines.setdefault(key, []).append((word, conf))
+
+    kept: list[str] = []
+    confidences: list[float] = []
+    dropped = 0
+    for _, entries in sorted(lines.items()):
+        words = [w for w, _ in entries]
+        confs = [c for _, c in entries]
+        if len(lines) > 1 and _is_junk_line(words, confs):
+            dropped += 1
+            continue
+        kept.append(" ".join(words))
+        confidences.extend(confs)
+    if dropped:
+        logger.info("OCR variant %s: dropped %d noise line(s)", variant, dropped)
+    text = "\n".join(kept)
     confidence = float(np.mean(confidences)) if confidences else 0.0
     return OcrResult(text=text, confidence=round(confidence, 1), word_count=len(confidences), variant=variant)
 

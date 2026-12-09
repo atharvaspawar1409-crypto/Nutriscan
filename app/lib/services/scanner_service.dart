@@ -73,12 +73,14 @@ class ScannerService {
         compressQuality: 92,
         uiSettings: [
           AndroidUiSettings(
-            toolbarTitle: 'Crop the ingredient list',
+            toolbarTitle: 'Drag the corners around the ingredients',
             toolbarColor: AppColors.deepNavy,
             toolbarWidgetColor: AppColors.white,
             activeControlsWidgetColor: AppColors.primaryBlue,
             backgroundColor: AppColors.deepNavy,
             lockAspectRatio: false,
+            // Drag any corner or edge freely, so a long, thin ingredient line can be cropped tightly.
+            freeStyleCropEnabled: true,
             initAspectRatio: CropAspectRatioPreset.original,
           ),
           IOSUiSettings(title: 'Crop the ingredient list', aspectRatioLockEnabled: false),
