@@ -89,6 +89,26 @@ def _repair_lookalikes(match: re.Match) -> str:
     return token
 
 
+_SPLIT_WORD_RE = re.compile(r"\b([a-z]{1,12}) ([a-z]{1,12})\b")
+
+
+def _join_split_word(match: re.Match) -> str:
+    """'sug r' -> 'sugar', 'whe at' -> 'wheat'. OCR sometimes drops a faint letter and leaves
+    a gap. Two fragments are joined only when neither is a known word on its own, one of
+    them is very short, and joining them (directly or with ONE missing letter) gives an
+    exact known word of 5+ letters. Real word pairs such as 'corn grits' are never touched."""
+    a, b = match.group(1), match.group(2)
+    known = _known_words()
+    if a in known or b in known or min(len(a), len(b)) > 2:
+        return match.group(0)
+    if a + b in known and len(a + b) >= 5:
+        return a + b
+    hits = {a + ch + b for ch in "abcdefghijklmnopqrstuvwxyz" if a + ch + b in known}
+    if len(hits) == 1 and len(next(iter(hits))) >= 5:
+        return hits.pop()
+    return match.group(0)
+
+
 _PERCENT_CLOSE_RE = re.compile(r"(\(\s*\d+(?:\.\d+)?\s*%)\s*[|l1i\]}]?(?=\s*[,;.]|\s|$)")
 
 
@@ -126,6 +146,7 @@ def normalize_text(text: str) -> str:
     text = text.lower()
     text = re.sub(r"(?<=[a-z])\|(?=[a-z])", "l", text)  # "mi|k" -> "milk"
     text = _LOOKALIKE_TOKEN.sub(_repair_lookalikes, text)  # "19d:zed" -> "iodized"
+    text = _SPLIT_WORD_RE.sub(_join_split_word, text)  # "sug r" -> "sugar"
     text = re.sub(r"[a-z0-9]+", _fix_ocr_token, text)
     text = _repair_brackets(text)
     text = text.replace("'", "")  # "brewer's" -> "brewers", "za'atar" -> "zaatar"

@@ -126,3 +126,23 @@ def test_lookalike_misreads_are_repaired_to_known_words(garbled, fixed):
 @pytest.mark.parametrize("token", ["ins 322", "e471", "vitamin b12", "omega3", "100g", "x9z:q", "salt:"])
 def test_lookalike_repair_leaves_codes_and_unknown_tokens_alone(token):
     assert normalize_text(token) == token
+
+# --- Regression: second cornflakes scan read "Sugar" as "Sug r" (2026-12-09) ---
+
+
+@pytest.mark.parametrize(
+    ("garbled", "fixed"),
+    [("Sug r, salt", "sugar, salt"), ("s ugar", "sugar"), ("whe at flour", "wheat flour"), ("or ange", "orange")],
+)
+def test_word_split_by_a_dropped_letter_is_rejoined(garbled, fixed):
+    assert normalize_text(garbled) == fixed
+
+
+@pytest.mark.parametrize("pair", ["corn grits", "vitamin e", "milk solids", "gum arabic", "soy a", "salt e", "a b c"])
+def test_real_word_pairs_are_not_joined(pair):
+    assert normalize_text(pair) == pair
+
+
+def test_rejoined_sugar_is_listed_as_its_own_ingredient():
+    parsed = parse_label("INGREDIENTS: Corn grits (90%), Sug r, Iodised salt.")
+    assert "sugar" in [i.text for i in parsed.ingredients]
