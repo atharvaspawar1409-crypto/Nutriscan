@@ -1,0 +1,391 @@
+{
+  "version": "1.0.0",
+  "description": "NutriScan allergen reference dictionary. This is an initial reference list for label scanning, NOT an exhaustive medical database. Terms are lowercase. 'terms' are definite indicators of the allergen. 'ambiguous' terms may or may not contain the allergen and always require manual verification. 'exclusions' are phrases that contain a term but do NOT indicate the allergen (for example 'coconut milk' for milk).",
+  "allergens": [
+    {
+      "key": "peanuts",
+      "name": "Peanuts",
+      "common": true,
+      "description": "Peanuts (groundnuts) and peanut-derived ingredients.",
+      "aliases": ["peanut", "peanuts", "groundnut", "groundnuts", "peanut allergy"],
+      "primary_terms": ["peanut"],
+      "terms": [
+        "peanut", "groundnut", "ground nut", "pea nut", "monkey nut", "peanut flour", "peanut butter",
+        "peanut oil", "peanut protein", "arachis", "arachis oil", "arachis hypogaea", "beer nut",
+        "mandelonas", "goober"
+      ],
+      "notes": {
+        "arachis": "Arachis is the scientific (botanical) name for peanut.",
+        "groundnut": "Groundnut is another common name for peanut."
+      },
+      "ambiguous": [
+        {"term": "nut", "reason": "The word 'nuts' on a label sometimes includes peanuts. Check which nuts are meant."},
+        {"term": "satay", "reason": "Satay sauce is very often made with peanuts."},
+        {"term": "vegetable protein", "reason": "The plant source of this protein is not stated."}
+      ],
+      "exclusions": ["peanut free", "groundnut free"]
+    },
+    {
+      "key": "milk",
+      "name": "Milk",
+      "common": true,
+      "description": "Cow's milk and other animal milks, and ingredients made from milk.",
+      "aliases": ["milk", "dairy", "dairy products", "milk products", "cow milk", "cows milk"],
+      "primary_terms": ["milk"],
+      "terms": [
+        "milk", "milk powder", "milk solids", "milk fat", "milkfat", "milk protein", "skimmed milk", "skim milk",
+        "whole milk", "condensed milk", "evaporated milk", "buttermilk", "whey", "whey powder", "whey protein",
+        "casein", "caseinate", "sodium caseinate", "calcium caseinate", "lactalbumin", "lactoglobulin",
+        "lactoferrin", "lactose", "butter", "butterfat", "butter oil", "ghee", "cream", "sour cream", "cheese",
+        "yogurt", "yoghurt", "curd", "curds", "paneer", "khoa", "khoya", "mawa", "dahi", "kefir",
+        "dairy", "milk chocolate", "recaldent", "galactose oligosaccharide"
+      ],
+      "notes": {
+        "whey": "Whey is the liquid part of milk left after making cheese.",
+        "casein": "Casein is the main protein in milk.",
+        "caseinate": "Caseinates are made from milk protein (casein).",
+        "lactalbumin": "Lactalbumin is a milk protein.",
+        "lactoglobulin": "Lactoglobulin is a milk protein.",
+        "lactose": "Lactose is milk sugar and is usually derived from milk.",
+        "ghee": "Ghee is clarified butter made from milk.",
+        "paneer": "Paneer is a cheese made from milk."
+      },
+      "ambiguous": [
+        {"term": "chocolate", "reason": "Chocolate often contains milk unless it is labelled dairy-free.", "unless": ["dark chocolate 70", "dairy free chocolate"]},
+        {"term": "lactic acid", "reason": "Lactic acid is usually made by non-dairy fermentation, but its source is not stated."},
+        {"term": "margarine", "reason": "Some margarines contain milk ingredients such as whey or buttermilk."},
+        {"term": "caramel", "reason": "Caramel (as a confection or sauce) may be made with milk or butter.", "unless": ["caramel colour", "caramel color", "caramel colouring", "caramel coloring"]},
+        {"term": "nougat", "reason": "Nougat may contain milk powder."},
+        {"term": "custard", "reason": "Custard is usually made with milk, but custard powder alone may be milk-free."},
+        {"term": "creamer", "reason": "Creamers may contain milk proteins such as caseinate, even when labelled non-dairy."}
+      ],
+      "exclusions": [
+        "coconut milk", "coconut cream", "almond milk", "soy milk", "soya milk", "oat milk", "rice milk",
+        "cashew milk", "peanut milk", "bean curd", "cocoa butter", "cacao butter", "shea butter", "peanut butter",
+        "nut butter", "almond butter", "cashew butter", "seed butter", "sunflower butter", "apple butter",
+        "mango butter", "cream of tartar", "milk thistle", "milk free", "dairy free", "lactose free",
+        "non dairy", "plant based cream", "coconut yogurt", "coconut yoghurt", "soy yogurt", "soya yogurt"
+      ]
+    },
+    {
+      "key": "eggs",
+      "name": "Eggs",
+      "common": true,
+      "description": "Eggs (usually hen's eggs) and egg-derived ingredients.",
+      "aliases": ["egg", "eggs", "egg white", "egg yolk"],
+      "primary_terms": ["egg"],
+      "terms": [
+        "egg", "egg white", "egg yolk", "egg powder", "dried egg", "whole egg", "egg solids", "egg protein",
+        "albumin", "albumen", "ovalbumin", "ovomucoid", "ovomucin", "ovotransferrin", "ovovitellin",
+        "livetin", "lysozyme", "globulin from egg", "mayonnaise", "meringue", "eggnog"
+      ],
+      "notes": {
+        "albumin": "Albumin (albumen) usually refers to egg white protein on food labels.",
+        "albumen": "Albumen is egg white.",
+        "ovalbumin": "Ovalbumin is the main egg-white protein.",
+        "lysozyme": "Lysozyme used in food is usually extracted from egg white.",
+        "mayonnaise": "Mayonnaise is traditionally made with egg yolk."
+      },
+      "ambiguous": [
+        {"term": "lecithin", "reason": "Lecithin can come from egg or soy; the source is not stated.", "unless": ["soy lecithin", "soya lecithin", "sunflower lecithin", "rapeseed lecithin", "canola lecithin"]},
+        {"term": "e322", "reason": "E322 is lecithin, which can come from egg or soy; the source is not stated."},
+        {"term": "ins 322", "reason": "INS 322 is lecithin, which can come from egg or soy; the source is not stated."},
+        {"term": "pasta", "reason": "Some pasta (especially fresh pasta) contains egg."},
+        {"term": "noodles", "reason": "Some noodles contain egg."},
+        {"term": "nougat", "reason": "Nougat is often made with egg white."},
+        {"term": "glaze", "reason": "Glazes on baked goods are sometimes made with egg."}
+      ],
+      "exclusions": ["eggplant", "egg plant", "egg free", "egg replacer"]
+    },
+    {
+      "key": "soy",
+      "name": "Soy",
+      "common": true,
+      "description": "Soybeans (soya) and soy-derived ingredients.",
+      "aliases": ["soy", "soya", "soybean", "soybeans", "soya bean", "soya beans", "soy bean"],
+      "primary_terms": ["soy", "soya"],
+      "terms": [
+        "soy", "soya", "soybean", "soya bean", "soy bean", "soy protein", "soya protein", "soy lecithin",
+        "soya lecithin", "soy flour", "soya flour", "soy sauce", "soya sauce", "soy milk", "soya milk",
+        "soy oil", "soya oil", "soybean oil", "edamame", "tofu", "tempeh", "miso", "natto", "shoyu", "tamari",
+        "yuba", "okara", "bean curd", "kinako", "textured soy protein", "hydrolysed soy protein", "hydrolyzed soy protein"
+      ],
+      "notes": {
+        "soy lecithin": "Soy lecithin is an emulsifier made from soybeans.",
+        "tofu": "Tofu is made from soybeans.",
+        "miso": "Miso is a fermented soybean paste.",
+        "tamari": "Tamari is a type of soy sauce."
+      },
+      "ambiguous": [
+        {"term": "lecithin", "reason": "Lecithin is often made from soy, but the source is not stated.", "unless": ["sunflower lecithin", "rapeseed lecithin", "canola lecithin", "egg lecithin"]},
+        {"term": "e322", "reason": "E322 is lecithin, which is often made from soy; the source is not stated."},
+        {"term": "ins 322", "reason": "INS 322 is lecithin, which is often made from soy; the source is not stated."},
+        {"term": "vegetable protein", "reason": "Vegetable protein is often made from soy; the source is not stated."},
+        {"term": "textured vegetable protein", "reason": "Textured vegetable protein (TVP) is usually made from soy."},
+        {"term": "tvp", "reason": "TVP (textured vegetable protein) is usually made from soy."},
+        {"term": "hydrolysed vegetable protein", "reason": "Hydrolysed vegetable protein may be made from soy."},
+        {"term": "hydrolyzed vegetable protein", "reason": "Hydrolyzed vegetable protein may be made from soy."}
+      ],
+      "exclusions": ["soy free", "soya free"]
+    },
+    {
+      "key": "wheat",
+      "name": "Wheat",
+      "common": true,
+      "description": "Wheat and wheat-derived ingredients (including common Indian wheat products).",
+      "aliases": ["wheat", "wheat allergy"],
+      "primary_terms": ["wheat"],
+      "terms": [
+        "wheat", "wheat flour", "whole wheat", "wholewheat", "wheat starch", "wheat gluten", "wheat protein",
+        "wheat bran", "wheat germ", "wheat semolina", "semolina", "durum", "durum wheat", "spelt", "farro",
+        "einkorn", "emmer", "kamut", "khorasan", "triticale", "farina", "couscous", "bulgur", "bulgar",
+        "seitan", "atta", "maida", "sooji", "suji", "rava", "dalia", "graham flour", "vital wheat gluten",
+        "freekeh"
+      ],
+      "notes": {
+        "semolina": "Semolina is made from durum wheat.",
+        "durum": "Durum is a type of wheat.",
+        "spelt": "Spelt is a type of wheat.",
+        "atta": "Atta is whole-wheat flour.",
+        "maida": "Maida is refined wheat flour.",
+        "sooji": "Sooji (suji/rava) is wheat semolina.",
+        "couscous": "Couscous is made from wheat semolina.",
+        "seitan": "Seitan is made from wheat gluten."
+      },
+      "ambiguous": [
+        {"term": "flour", "reason": "The grain used for this flour is not stated; plain 'flour' is usually wheat.", "unless": ["rice flour", "corn flour", "cornflour", "maize flour", "gram flour", "chickpea flour", "besan", "almond flour", "coconut flour", "tapioca flour", "potato flour", "soy flour", "soya flour", "peanut flour", "oat flour", "millet flour", "ragi flour", "jowar flour", "bajra flour", "buckwheat flour", "sorghum flour", "banana flour", "cassava flour", "lentil flour", "pea flour"]},
+        {"term": "starch", "reason": "The plant source of this starch is not stated; it may be wheat.", "unless": ["corn starch", "cornstarch", "maize starch", "potato starch", "tapioca starch", "rice starch", "pea starch", "arrowroot starch", "modified corn starch", "modified maize starch", "modified potato starch", "modified tapioca starch"]},
+        {"term": "gluten", "reason": "Gluten is often from wheat but may come from barley or rye.", "unless": ["gluten free", "wheat gluten"]},
+        {"term": "bread", "reason": "Bread is usually made with wheat."},
+        {"term": "breadcrumbs", "reason": "Breadcrumbs are usually made with wheat."},
+        {"term": "bread crumbs", "reason": "Bread crumbs are usually made with wheat."},
+        {"term": "pasta", "reason": "Pasta is usually made from wheat."},
+        {"term": "noodles", "reason": "Noodles are often made from wheat."},
+        {"term": "cereal", "reason": "The type of cereal is not stated; it may be wheat."},
+        {"term": "cereals", "reason": "The type of cereal is not stated; it may be wheat."},
+        {"term": "hydrolysed vegetable protein", "reason": "Hydrolysed vegetable protein may be made from wheat."},
+        {"term": "hydrolyzed vegetable protein", "reason": "Hydrolyzed vegetable protein may be made from wheat."},
+        {"term": "vegetable protein", "reason": "Vegetable protein may be made from wheat; the source is not stated."},
+        {"term": "malt", "reason": "Malt is usually made from barley but can be made from wheat."},
+        {"term": "biscuit", "reason": "Biscuits are usually made with wheat flour."},
+        {"term": "wafer", "reason": "Wafers are usually made with wheat flour."}
+      ],
+      "exclusions": ["buckwheat", "wheat free", "wheatgrass"]
+    },
+    {
+      "key": "tree_nuts",
+      "name": "Tree nuts",
+      "common": true,
+      "description": "Nuts that grow on trees, such as almonds, cashews and walnuts. Peanuts are listed separately.",
+      "aliases": ["tree nut", "tree nuts", "nuts", "nut", "nut allergy"],
+      "primary_terms": ["tree nut", "nut"],
+      "terms": [
+        "tree nut", "nut", "mixed nuts", "almond", "walnut", "cashew", "pistachio", "hazelnut", "filbert",
+        "pecan", "brazil nut", "macadamia", "chestnut", "nut oil", "nut butter", "nut paste", "almond flour",
+        "almond milk", "cashew milk", "hazelnut paste", "marzipan", "frangipane", "gianduja", "badam", "kaju",
+        "akhrot", "pista", "chironji", "nut meal", "almond extract"
+      ],
+      "notes": {
+        "filbert": "Filbert is another name for hazelnut.",
+        "marzipan": "Marzipan is made from ground almonds.",
+        "frangipane": "Frangipane is an almond filling.",
+        "gianduja": "Gianduja is a hazelnut-chocolate paste.",
+        "badam": "Badam is the Hindi name for almond.",
+        "kaju": "Kaju is the Hindi name for cashew.",
+        "akhrot": "Akhrot is the Hindi name for walnut.",
+        "pista": "Pista is the Hindi name for pistachio."
+      },
+      "ambiguous": [
+        {"term": "coconut", "reason": "Coconut is botanically a fruit; some regulators list it as a tree nut. Check with your doctor if you avoid it."},
+        {"term": "pine nut", "reason": "Pine nuts are seeds, but some people with tree nut allergy react to them."},
+        {"term": "praline", "reason": "Praline is usually made with hazelnuts or almonds."},
+        {"term": "nougat", "reason": "Nougat often contains almonds or other nuts."},
+        {"term": "shea", "reason": "Shea nut products are highly refined, but some people with nut allergy avoid them."},
+        {"term": "pesto", "reason": "Pesto is often made with pine nuts or other nuts."},
+        {"term": "natural nut flavour", "reason": "Nut flavouring may be made from real nuts."},
+        {"term": "nut flavour", "reason": "Nut flavouring may be made from real nuts."},
+        {"term": "nut flavor", "reason": "Nut flavoring may be made from real nuts."}
+      ],
+      "exclusions": [
+        "water chestnut", "ground nut", "pea nut", "monkey nut", "beer nut", "nut free", "tree nut free",
+        "nutmeg", "butternut", "coconut", "doughnut", "donut", "pine nut", "nut flavour", "nut flavor", "natural nut flavour"
+      ]
+    },
+    {
+      "key": "fish",
+      "name": "Fish",
+      "common": true,
+      "description": "Fin fish and fish-derived ingredients.",
+      "aliases": ["fish", "fin fish", "finfish"],
+      "primary_terms": ["fish"],
+      "terms": [
+        "fish", "fish protein", "fish oil", "fish sauce", "fish gelatin", "fish gelatine", "fish stock",
+        "fish extract", "fish paste", "fish collagen", "anchovy", "anchovies", "tuna", "salmon", "cod",
+        "haddock", "hake", "pollock", "pollack", "sardine", "pilchard", "mackerel", "herring", "trout",
+        "tilapia", "catfish", "swordfish", "monkfish", "bass", "sea bass", "snapper", "sole", "plaice",
+        "halibut", "carp", "perch", "pike", "mahi mahi", "basa", "pangasius", "bombay duck", "surimi",
+        "bonito", "katsuobushi", "dashi", "caviar", "roe", "isinglass", "rohu", "hilsa", "pomfret", "bangda"
+      ],
+      "notes": {
+        "surimi": "Surimi is a paste made from fish.",
+        "isinglass": "Isinglass is a gelatin made from fish swim bladders.",
+        "katsuobushi": "Katsuobushi is dried bonito (a fish).",
+        "dashi": "Dashi stock is usually made with bonito fish flakes."
+      },
+      "ambiguous": [
+        {"term": "worcestershire sauce", "reason": "Worcestershire sauce usually contains anchovies."},
+        {"term": "worcester sauce", "reason": "Worcester sauce usually contains anchovies."},
+        {"term": "omega 3", "reason": "Omega-3 may come from fish oil; the source is not stated."},
+        {"term": "seafood", "reason": "Seafood may include fish; the type is not stated."},
+        {"term": "caesar dressing", "reason": "Caesar dressing traditionally contains anchovies."}
+      ],
+      "exclusions": ["fish free", "shellfish", "crayfish", "cuttlefish", "starfish", "jellyfish"]
+    },
+    {
+      "key": "shellfish",
+      "name": "Shellfish",
+      "common": true,
+      "description": "Crustacean shellfish (shrimp, crab, lobster). Molluscs are flagged for manual verification.",
+      "aliases": ["shellfish", "crustacean", "crustaceans", "shell fish"],
+      "primary_terms": ["shellfish"],
+      "terms": [
+        "shellfish", "crustacean", "shrimp", "prawn", "crab", "lobster", "crayfish", "crawfish", "langoustine",
+        "scampi", "krill", "shrimp paste", "prawn paste", "dried shrimp", "shrimp powder", "crab extract",
+        "lobster extract", "jhinga", "balachaung", "belacan"
+      ],
+      "notes": {
+        "scampi": "Scampi is a type of lobster (langoustine).",
+        "krill": "Krill are small crustaceans.",
+        "belacan": "Belacan is a fermented shrimp paste.",
+        "jhinga": "Jhinga is the Hindi name for prawn."
+      },
+      "ambiguous": [
+        {"term": "seafood", "reason": "Seafood may include shellfish; the type is not stated."},
+        {"term": "oyster", "reason": "Oysters are molluscs. Some people with shellfish allergy also react to molluscs."},
+        {"term": "mussel", "reason": "Mussels are molluscs. Some people with shellfish allergy also react to molluscs."},
+        {"term": "clam", "reason": "Clams are molluscs. Some people with shellfish allergy also react to molluscs."},
+        {"term": "scallop", "reason": "Scallops are molluscs. Some people with shellfish allergy also react to molluscs."},
+        {"term": "squid", "reason": "Squid is a mollusc. Some people with shellfish allergy also react to molluscs."},
+        {"term": "calamari", "reason": "Calamari (squid) is a mollusc. Some people with shellfish allergy also react to molluscs."},
+        {"term": "octopus", "reason": "Octopus is a mollusc. Some people with shellfish allergy also react to molluscs."},
+        {"term": "cuttlefish", "reason": "Cuttlefish is a mollusc. Some people with shellfish allergy also react to molluscs."},
+        {"term": "abalone", "reason": "Abalone is a mollusc. Some people with shellfish allergy also react to molluscs."},
+        {"term": "glucosamine", "reason": "Glucosamine is often made from shellfish shells."},
+        {"term": "chitosan", "reason": "Chitosan is usually made from shellfish shells."}
+      ],
+      "exclusions": ["shellfish free"]
+    },
+    {
+      "key": "sesame",
+      "name": "Sesame",
+      "common": true,
+      "description": "Sesame seeds and sesame-derived ingredients.",
+      "aliases": ["sesame", "sesame seed", "sesame seeds", "til", "gingelly"],
+      "primary_terms": ["sesame"],
+      "terms": [
+        "sesame", "sesame seed", "sesame oil", "sesame paste", "sesame flour", "sesame salt", "sesamol",
+        "sesamum", "sesamum indicum", "tahini", "tahina", "tahina sauce", "til", "gingelly", "gingelly oil",
+        "benne", "benne seed", "gomasio", "goma", "simsim"
+      ],
+      "notes": {
+        "tahini": "Tahini is a paste made from sesame seeds.",
+        "til": "Til is the Hindi name for sesame.",
+        "gingelly": "Gingelly is another name for sesame (common in India).",
+        "sesamum": "Sesamum is the botanical name for sesame.",
+        "benne": "Benne is another name for sesame seed."
+      },
+      "ambiguous": [
+        {"term": "halva", "reason": "Middle-Eastern halva is usually made from sesame (tahini)."},
+        {"term": "halvah", "reason": "Halvah is usually made from sesame (tahini)."},
+        {"term": "hummus", "reason": "Hummus is usually made with tahini (sesame)."},
+        {"term": "za atar", "reason": "Za'atar spice blends usually contain sesame seeds."},
+        {"term": "zaatar", "reason": "Za'atar spice blends usually contain sesame seeds."},
+        {"term": "seeds", "reason": "The type of seed is not stated; it may be sesame."}
+      ],
+      "exclusions": ["sesame free"]
+    },
+    {
+      "key": "gluten",
+      "name": "Gluten (cereals)",
+      "common": false,
+      "description": "Gluten-containing cereals: wheat, barley, rye and related grains.",
+      "aliases": ["gluten", "celiac", "coeliac", "gluten intolerance", "cereals containing gluten"],
+      "primary_terms": ["gluten"],
+      "terms": [
+        "gluten", "wheat", "barley", "rye", "malt", "malt extract", "malt vinegar", "malted barley", "barley malt",
+        "spelt", "semolina", "durum", "triticale", "kamut", "khorasan", "einkorn", "emmer", "farro", "seitan",
+        "atta", "maida", "sooji", "suji", "rava", "couscous", "bulgur", "farina", "brewer's yeast", "jau"
+      ],
+      "notes": {
+        "malt": "Malt is usually made from barley, which contains gluten.",
+        "barley": "Barley contains gluten.",
+        "rye": "Rye contains gluten."
+      },
+      "ambiguous": [
+        {"term": "oats", "reason": "Oats do not contain gluten themselves but are often contaminated with wheat."},
+        {"term": "oat", "reason": "Oats do not contain gluten themselves but are often contaminated with wheat."},
+        {"term": "flour", "reason": "The grain used for this flour is not stated.", "unless": ["rice flour", "corn flour", "cornflour", "maize flour", "gram flour", "chickpea flour", "besan", "almond flour", "coconut flour", "tapioca flour", "potato flour", "soy flour", "soya flour", "peanut flour", "millet flour", "ragi flour", "jowar flour", "bajra flour", "buckwheat flour", "sorghum flour", "banana flour", "cassava flour", "lentil flour", "pea flour"]},
+        {"term": "starch", "reason": "The plant source of this starch is not stated.", "unless": ["corn starch", "cornstarch", "maize starch", "potato starch", "tapioca starch", "rice starch", "pea starch", "arrowroot starch", "modified corn starch", "modified maize starch", "modified potato starch", "modified tapioca starch"]},
+        {"term": "cereal", "reason": "The type of cereal is not stated."},
+        {"term": "cereals", "reason": "The type of cereal is not stated."},
+        {"term": "hydrolysed vegetable protein", "reason": "Hydrolysed vegetable protein may be made from wheat."},
+        {"term": "hydrolyzed vegetable protein", "reason": "Hydrolyzed vegetable protein may be made from wheat."}
+      ],
+      "exclusions": ["gluten free", "buckwheat", "malt free", "maltodextrin", "maltose", "maltitol", "malt free"]
+    },
+    {
+      "key": "mustard",
+      "name": "Mustard",
+      "common": false,
+      "description": "Mustard seeds, powder, oil and condiment.",
+      "aliases": ["mustard", "mustard seed", "mustard seeds"],
+      "primary_terms": ["mustard"],
+      "terms": ["mustard", "mustard seed", "mustard oil", "mustard powder", "mustard flour", "mustard greens", "sarson"],
+      "notes": {"sarson": "Sarson is the Hindi name for mustard."},
+      "ambiguous": [{"term": "spices", "reason": "Spice blends may contain mustard; the spices are not listed."}],
+      "exclusions": ["mustard free"]
+    },
+    {
+      "key": "celery",
+      "name": "Celery",
+      "common": false,
+      "description": "Celery stalks, leaves, seeds and celeriac.",
+      "aliases": ["celery", "celeriac"],
+      "primary_terms": ["celery"],
+      "terms": ["celery", "celeriac", "celery seed", "celery salt", "celery powder", "celery extract", "celery leaf"],
+      "notes": {"celeriac": "Celeriac is celery root."},
+      "ambiguous": [{"term": "vegetable stock", "reason": "Vegetable stock often contains celery."}],
+      "exclusions": ["celery free"]
+    },
+    {
+      "key": "lupin",
+      "name": "Lupin",
+      "common": false,
+      "description": "Lupin beans and lupin flour.",
+      "aliases": ["lupin", "lupine", "lupini"],
+      "primary_terms": ["lupin"],
+      "terms": ["lupin", "lupine", "lupini", "lupin flour", "lupin protein", "lupin seed"],
+      "notes": {},
+      "ambiguous": [],
+      "exclusions": ["lupin free"]
+    },
+    {
+      "key": "sulphites",
+      "name": "Sulphites",
+      "common": false,
+      "description": "Sulphur dioxide and sulphite preservatives.",
+      "aliases": ["sulphites", "sulfites", "sulphite", "sulfite", "sulphur dioxide", "sulfur dioxide"],
+      "primary_terms": ["sulphite", "sulfite"],
+      "terms": [
+        "sulphite", "sulfite", "sulphites", "sulfites", "sulphur dioxide", "sulfur dioxide", "sodium sulphite",
+        "sodium sulfite", "sodium bisulphite", "sodium bisulfite", "sodium metabisulphite", "sodium metabisulfite",
+        "potassium metabisulphite", "potassium metabisulfite", "potassium bisulphite", "potassium bisulfite",
+        "e220", "e221", "e222", "e223", "e224", "e225", "e226", "e227", "e228", "ins 220", "ins 221", "ins 222",
+        "ins 223", "ins 224", "ins 225", "ins 226", "ins 227", "ins 228"
+      ],
+      "notes": {},
+      "ambiguous": [{"term": "preservative", "reason": "The preservative is not named; it may be a sulphite."}],
+      "exclusions": ["sulphite free", "sulfite free"]
+    }
+  ]
+}

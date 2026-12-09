@@ -1,0 +1,15 @@
+# NutriScan backend dependencies (tested with Python 3.14 on Windows 11).
+# Install inside the virtual environment:  pip install -r requirements.txt
+fastapi==0.166.0
+uvicorn[standard]==0.56.0
+python-multipart==0.0.34
+pydantic==2.14.4
+pydantic-settings==2.16.4
+opencv-python-headless==5.1.0.95
+numpy==2.5.5
+pytesseract==0.3.13
+PyJWT[crypto]==2.15.1
+
+# Testing
+pytest==9.2.0
+httpx==0.29.0

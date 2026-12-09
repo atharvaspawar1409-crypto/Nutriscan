@@ -1,0 +1,267 @@
+"""Turns raw label text (from OCR or typed by the user) into a structured ingredient list.
+
+Steps:
+    1. normalise text (lowercase, join broken lines, fix safe OCR digit/letter swaps)
+    2. split into sentences
+    3. pull out precautionary statements ("may contain ...") - kept SEPARATE from ingredients
+    4. pull out allergen declarations ("Contains: milk, soy")
+    5. locate the ingredient section ("Ingredients: ...") and cut off nutrition tables etc.
+    6. split the ingredient section into individual ingredients, keeping sub-ingredients
+       in brackets linked to their parent ("chocolate (sugar, milk powder)")
+    7. clean and de-duplicate
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass, field
+
+# --------------------------------------------------------------------------- normalisation
+
+_QUOTES = {"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-", " ": " "}
+# Tokens like e322, ins 471, b12, d3, omega3 are legitimate mixes of letters and digits.
+_LEGIT_ALNUM = re.compile(r"^(?:e|ins|b|d|k|vitamin|omega|c|e\d)?\d+[a-z]?$|^\d+(?:st|nd|rd|th|g|mg|kg|ml|l|kcal|kj)$")
+_OCR_DIGIT_MAP = str.maketrans({"0": "o", "1": "l", "5": "s"})
+
+
+def _fix_ocr_token(match: re.Match) -> str:
+    token = match.group(0)
+    letters = sum(c.isalpha() for c in token)
+    digits = [c for c in token if c.isdigit()]
+    if letters < 2 or not digits or _LEGIT_ALNUM.match(token):
+        return token
+    # Only fix the digits OCR most often confuses with letters, and only inside words.
+    if all(d in "015" for d in digits) and token[0].isalpha():
+        return token.translate(_OCR_DIGIT_MAP)
+    return token
+
+
+def normalize_text(text: str) -> str:
+    """Lowercase and clean text while keeping its meaning. Used for labels AND dictionary terms."""
+    text = unicodedata.normalize("NFKC", text or "")
+    for bad, good in _QUOTES.items():
+        text = text.replace(bad, good)
+    # Re-join words split across lines with a hyphen: "whe-\nat" -> "wheat".
+    text = re.sub(r"(\w)-\s*\n\s*(\w)", r"\1\2", text)
+    text = text.replace("\r", "\n").replace("\n", " ").replace("\t", " ")
+    text = text.lower()
+    text = re.sub(r"(?<=[a-z])\|(?=[a-z])", "l", text)  # "mi|k" -> "milk"
+    text = re.sub(r"[a-z0-9]+", _fix_ocr_token, text)
+    text = text.replace("'", "")  # "brewer's" -> "brewers", "za'atar" -> "zaatar"
+    text = re.sub(r"(?<=[a-z0-9])-(?=[a-z0-9])", " ", text)  # "gluten-free" -> "gluten free"
+    text = re.sub(r"\s+([,.;:)\]])", r"\1", text)
+    text = re.sub(r"([(\[])\s+", r"\1", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
+
+# --------------------------------------------------------------------------- statement patterns
+
+PRECAUTION_RE = re.compile(
+    r"\bmay\s+(?:also\s+)?contain\b"
+    r"|\bmay\s+(?:also\s+)?be\s+present\b"
+    r"|\b(?:contains?\s+|with\s+)?(?:possible\s+)?traces?\s+of\b"
+    r"|\b(?:produced|processed|manufactured|made|packed|prepared|packaged|handled)\b[^.]{0,80}?"
+    r"\b(?:facility|facilities|factory|plant|premises|site|kitchen|equipment|line|lines|environment)\b"
+    r"|\bnot\s+suitable\s+for\b"
+    r"|\bcannot\s+guarantee\b|\bcan\s*not\s+be\s+guaranteed\b|\bnot\s+guaranteed\b"
+    r"|\bcross\s+contamination\b|\bcross\s+contact\b"
+)
+
+_DECL_HEADER = r"(?:allergy\s+advice|allergen\s+information|allergen\s+declaration|allergen\s+info|allergens)"
+CONTAINS_RE = re.compile(
+    rf"(?:\b{_DECL_HEADER}\s*[:\-]\s*)?\bcontains?\s*:\s*"
+    rf"|^\s*(?:{_DECL_HEADER}\s*[:\-]?\s*)?contains\s+(?!traces?\b|\d|less\b|one\s+or\s+more\b|no\b|added\b|naturally\b)"
+    rf"|\b{_DECL_HEADER}\s*[:\-]\s*"
+)
+
+INGREDIENT_HEADER_RE = re.compile(r"\b[il1]ngr[e3]?d[il1]ents?\b(?:\s+list)?\s*[:\-.]?\s*")
+
+SECTION_END_RE = re.compile(
+    r"\b(?:nutrition(?:al)?\s+(?:information|facts|value|values|info)|nutrition|typical\s+values"
+    r"|energy\s*\(?kcal|storage|store\s+in|keep\s+refrigerated|best\s+before|use\s+by|expiry|mfg\.?\s+date"
+    r"|manufactured\s+by|marketed\s+by|packed\s+by|distributed\s+by|imported\s+by|net\s+(?:wt|weight|quantity|qty)"
+    r"|directions|serving\s+suggestion|preparation|mrp|batch\s+no|lot\s+no|fssai|lic\.?\s+no|customer\s+care"
+    r"|for\s+allergens|allergy\s+advice|allergen\s+information)\b"
+)
+
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
+
+
+# --------------------------------------------------------------------------- data classes
+
+@dataclass
+class Ingredient:
+    text: str  # cleaned, normalised ingredient name
+    raw: str  # text as it appeared in the section
+    start: int  # span in ParsedLabel.ingredient_text
+    end: int
+    parent: str | None = None
+
+
+@dataclass
+class ParsedLabel:
+    normalized_text: str
+    ingredient_text: str
+    ingredients: list[Ingredient]
+    precautionary_statements: list[str]
+    declarations: list[str]
+    declared_items: list[Ingredient]
+    header_found: bool
+    unbalanced_brackets: bool = False
+    ends_abruptly: bool = False
+    garbled_ratio: float = 0.0
+    notes: list[str] = field(default_factory=list)
+
+    @property
+    def ingredient_names(self) -> list[str]:
+        return [i.text for i in self.ingredients]
+
+    def excerpt(self, ingredient: Ingredient, width: int = 40) -> str:
+        source = self.ingredient_text
+        start = max(0, ingredient.start - width)
+        end = min(len(source), ingredient.end + width)
+        prefix = "..." if start > 0 else ""
+        suffix = "..." if end < len(source) else ""
+        return f"{prefix}{source[start:end].strip()}{suffix}"
+
+
+# --------------------------------------------------------------------------- helpers
+
+def clean_ingredient(raw: str) -> str:
+    s = raw.lower()
+    s = re.sub(r"\d+(?:[.,]\d+)?\s*%", " ", s)  # percentages
+    s = re.sub(r"[^a-z0-9\s&/:]", " ", s)
+    s = re.sub(r"\s+", " ", s).strip(" &/:")
+    s = re.sub(r"^(?:and|&|with|contains?|including|incl|of)\s+", "", s)
+    s = re.sub(r"\s+(?:and|&|or)$", "", s).strip()
+    if re.fullmatch(r"\d{3,4}[a-z]?(?:\s+[ivx]+)?", s):
+        s = "ins " + s  # "emulsifier (322)" -> child "ins 322"
+    if len(s) < 2 or not re.search(r"[a-z]", s):
+        return ""
+    return s
+
+
+def split_ingredients(section: str) -> list[Ingredient]:
+    """Split on , ; and brackets. Items inside brackets get the preceding item as parent."""
+    items: list[Ingredient] = []
+    parents: list[str | None] = []
+    seen: set[tuple[str, str | None]] = set()
+    last_item: str | None = None
+    start = 0
+
+    def flush(end: int) -> str | None:
+        nonlocal last_item
+        raw = section[start:end]
+        cleaned = clean_ingredient(raw)
+        if not cleaned:
+            return None
+        lead = len(raw) - len(raw.lstrip())
+        parent = parents[-1] if parents else None
+        key = (cleaned, parent)
+        if key not in seen:
+            seen.add(key)
+            items.append(Ingredient(cleaned, raw.strip(), start + lead, start + len(raw.rstrip()), parent))
+        last_item = cleaned
+        return cleaned
+
+    for i, ch in enumerate(section):
+        if ch in ",;":
+            flush(i)
+            start = i + 1
+        elif ch in "([{":
+            name = flush(i)
+            parents.append(name or last_item or (parents[-1] if parents else None))
+            start = i + 1
+        elif ch in ")]}":
+            flush(i)
+            if parents:
+                parents.pop()
+            start = i + 1
+    flush(len(section))
+
+    # Drop exact duplicates across different parents only when the parent adds nothing.
+    unique: list[Ingredient] = []
+    names: set[str] = set()
+    for item in items:
+        if item.parent is None and item.text in names:
+            continue
+        names.add(item.text)
+        unique.append(item)
+    return unique
+
+
+def _garbled_ratio(text: str) -> float:
+    tokens = re.findall(r"[a-z0-9]+", text)
+    if not tokens:
+        return 0.0
+    garbled = 0
+    for tok in tokens:
+        if tok.isdigit() or _LEGIT_ALNUM.match(tok):
+            continue
+        has_digit = any(c.isdigit() for c in tok)
+        no_vowel = len(tok) >= 4 and not re.search(r"[aeiouy]", tok)
+        if has_digit or no_vowel:
+            garbled += 1
+    return garbled / len(tokens)
+
+
+def _find_section(text: str) -> tuple[str, bool]:
+    header = INGREDIENT_HEADER_RE.search(text)
+    if header:
+        body = text[header.end():]
+        end = SECTION_END_RE.search(body)
+        return (body[: end.start()] if end else body).strip(" .;:"), True
+    return text.strip(" .;:"), False
+
+
+# --------------------------------------------------------------------------- main entry
+
+def parse_label(text: str) -> ParsedLabel:
+    normalized = normalize_text(text)
+    sentences = [s for s in _SENTENCE_SPLIT_RE.split(normalized) if s.strip()]
+
+    precautions: list[str] = []
+    declarations: list[str] = []
+    declared_items: list[Ingredient] = []
+    remaining: list[str] = []
+
+    for sentence in sentences:
+        precaution = PRECAUTION_RE.search(sentence)
+        if precaution:
+            statement = sentence[precaution.start():].strip(" .;,")
+            if statement:
+                precautions.append(statement)
+            sentence = sentence[: precaution.start()]
+        declaration = CONTAINS_RE.search(sentence)
+        if declaration:
+            listed = sentence[declaration.end():].strip(" .;,")
+            if listed:
+                declarations.append(sentence[declaration.start():].strip(" .;,"))
+                declared_items.extend(split_ingredients(listed))
+            sentence = sentence[: declaration.start()]
+        if sentence.strip(" .;,"):
+            remaining.append(sentence.strip())
+
+    rest = " ".join(remaining)
+    section, header_found = _find_section(rest)
+    ingredients = split_ingredients(section)
+
+    notes: list[str] = []
+    if not header_found:
+        notes.append("no_ingredient_header")
+
+    return ParsedLabel(
+        normalized_text=normalized,
+        ingredient_text=section,
+        ingredients=ingredients,
+        precautionary_statements=precautions,
+        declarations=declarations,
+        declared_items=declared_items,
+        header_found=header_found,
+        unbalanced_brackets=section.count("(") + section.count("[") != section.count(")") + section.count("]"),
+        ends_abruptly=bool(re.search(r"(?:[,(&:]|\band|\bor|\bof)\s*$", section)),
+        garbled_ratio=round(_garbled_ratio(section), 3),
+        notes=notes,
+    )

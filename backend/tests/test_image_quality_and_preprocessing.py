@@ -1,0 +1,98 @@
+import cv2
+import numpy as np
+
+from app.services import image_preprocessing as ip
+from app.services.image_quality import assess_quality
+from tests.conftest import make_label_image
+
+
+def codes(report):
+    return {i.code for i in report.issues}
+
+
+def test_clear_label_is_acceptable(label_image):
+    report = assess_quality(label_image)
+    assert report.acceptable, report.issues
+    assert report.text_regions >= 15
+
+
+def test_blurry_label_is_blocked(label_image):
+    blurry = cv2.GaussianBlur(label_image, (0, 0), 9)
+    report = assess_quality(blurry)
+    assert not report.acceptable
+    assert "too_blurry" in codes(report)
+
+
+def test_dark_photo_is_blocked(label_image):
+    dark = (label_image * 0.12).astype(np.uint8)
+    report = assess_quality(dark)
+    assert "too_dark" in codes(report)
+    assert not report.acceptable
+
+
+def test_blank_photo_has_no_text():
+    blank = np.full((900, 1200, 3), 200, dtype=np.uint8)
+    blank += np.random.default_rng(0).integers(0, 3, blank.shape, dtype=np.uint8)
+    report = assess_quality(blank)
+    assert not report.acceptable
+    assert codes(report) & {"no_text_found", "low_contrast"}
+
+
+def test_small_text_warns():
+    # A large photo where the printed letters are only a few pixels tall.
+    canvas = np.full((1200, 3000, 3), 255, dtype=np.uint8)
+    for row in range(40):
+        cv2.putText(canvas, "INGREDIENTS WHEAT FLOUR SUGAR MILK SOLIDS SALT COCOA " * 3, (10, 25 + row * 28),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.35, (0, 0, 0), 1, cv2.LINE_AA)
+    report = assess_quality(canvas)
+    assert "text_too_small" in codes(report), report
+
+
+def test_preprocess_keeps_original_untouched(label_image):
+    before = label_image.copy()
+    result = ip.preprocess(label_image)
+    assert np.array_equal(label_image, before)
+    assert np.array_equal(result.original, before)
+    assert result.processed.ndim == 2
+    assert set(np.unique(result.processed)) <= {0, 255}
+    assert result.steps[:2] == ["validated", "grayscale"]
+    assert "adaptive_threshold" in result.steps
+
+
+def test_small_image_is_upscaled():
+    img = make_label_image(width=800, scale=0.7)
+    result = ip.preprocess(img)
+    assert result.scale > 1
+    assert result.processed.shape[1] >= 1600
+
+
+def test_light_text_on_dark_is_inverted(label_image):
+    inverted = cv2.bitwise_not(label_image)
+    result = ip.preprocess(inverted)
+    # Output should be mostly white background with dark text, like the normal label.
+    assert result.processed.mean() > 127
+
+
+def test_orientation_detector_is_used(label_image):
+    result = ip.preprocess(label_image, orientation_detector=lambda gray: 90)
+    assert result.rotation_applied == 90
+    assert result.oriented.shape[0] == label_image.shape[1]
+
+
+def test_orientation_detector_failure_is_ignored(label_image):
+    def broken(_):
+        raise RuntimeError("osd failed")
+
+    result = ip.preprocess(label_image, orientation_detector=broken)
+    assert result.rotation_applied == 0
+
+
+def test_deskew_straightens_rotated_text(label_image):
+    gray = ip.to_grayscale(label_image)
+    h, w = gray.shape
+    tilted = cv2.warpAffine(gray, cv2.getRotationMatrix2D((w / 2, h / 2), 5, 1.0), (w, h),
+                            borderValue=255)
+    fixed, corrected = ip.deskew(tilted)
+    assert abs(corrected) > 3, corrected
+    assert abs(ip.estimate_skew(fixed)) < 1.0
+    assert abs(ip.estimate_skew(gray)) < 1.0
