@@ -1,0 +1,15 @@
+# Render Blueprint: hosts the NutriScan backend so the app works on any network.
+# On Render: New > Blueprint > pick this repository. You'll be asked for SUPABASE_URL.
+services:
+  - type: web
+    name: nutriscan-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false   # entered in the Render dashboard, never stored in Git
+      - key: ENVIRONMENT
+        value: production

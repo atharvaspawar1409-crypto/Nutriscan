@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../models/allergy_profile_model.dart';
@@ -53,6 +55,9 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> refreshAll() async {
+    // A free cloud server sleeps when unused and takes up to a minute to wake. Ping it now,
+    // without waiting, so it is awake by the time the user takes a photo.
+    unawaited(services.api.checkHealth());
     loading = true;
     loadError = null;
     notifyListeners();

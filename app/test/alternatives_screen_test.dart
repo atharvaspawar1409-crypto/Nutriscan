@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nutriscan/screens/alternatives_screen.dart';
 import 'package:nutriscan/services/app_exception.dart';
