@@ -120,6 +120,19 @@ D:\nutriscan\backend\.venv\Scripts\python.exe -m http.server 8001 --bind 0.0.0.0
 On the phone, open `http://<computer IP>:8001/NutriScan.apk` in Chrome and install it. Press **Ctrl+C**
 in PowerShell to stop sharing the file afterwards.
 
+## 6b. Host the backend in the cloud (works on any network)
+
+The backend is set up for [Render](https://render.com)'s free plan with `render.yaml` and `backend/Dockerfile`
+(the Dockerfile also installs Tesseract).
+
+1. Push this repository to GitHub.
+2. On Render: **New + → Blueprint**, pick the repository, enter `SUPABASE_URL` when asked, and deploy.
+3. Put the service address (for example `https://nutriscan-api-xxxx.onrender.com`) in `API_BASE_URL` in
+   `app/config/dev.json` and `app/config/prod.json`, then rebuild the app.
+
+Render redeploys automatically after every push. On the free plan the server sleeps after 15 minutes without
+requests and takes up to a minute to wake up; the app pings it on start so it's usually awake by the first scan.
+
 ## 7. Moving the project to another computer
 
 1. Install the tools (step 1) and clone the repository (step 2).
