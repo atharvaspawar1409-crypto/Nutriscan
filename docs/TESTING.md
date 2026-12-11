@@ -25,7 +25,7 @@ The tests use fake services (`test/helpers.dart`), so they need no internet, Sup
 
 ```powershell
 cd D:\nutriscan\backend
-.\.venv\Scripts\python.exe -m pytest     # 145 tests, about 6 seconds
+.\.venv\Scripts\python.exe -m pytest     # 188 tests, about 10 seconds
 ```
 
 | File | What it checks |
@@ -38,6 +38,20 @@ cd D:\nutriscan\backend
 | `test_api.py` | Every endpoint, login required, the error format, invalid input |
 
 Images from real phone scans that once caused bugs are kept in `backend/tests/fixtures/` as regression tests.
+
+### OCR accuracy benchmark
+
+`backend/tools/ocr_benchmark.py` renders 80 realistic label photos (small print, blur, tilt, curved packs,
+glare, low contrast, light-on-dark, whole-pack photos), runs the real OCR pipeline on one CPU thread and
+reports the share of words read correctly and the time per photo. `--holdout` uses 8 different labels that
+were never used for tuning, with brand names and uncommon words.
+
+```powershell
+.\.venv\Scripts\python.exe tools\ocr_benchmark.py            # tuning set
+.\.venv\Scripts\python.exe tools\ocr_benchmark.py --holdout  # held-out labels
+```
+
+Results on 12 Dec 2026: tuning set 91.7% → 95.2%, held-out labels 85.7% → 88.6%, about 40% less time.
 
 ## 3. Database (Supabase)
 

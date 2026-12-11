@@ -17,6 +17,7 @@ import numpy as np
 import pytesseract
 
 from app.services.image_preprocessing import PreprocessResult
+from app.services.ocr_correction import correct_text
 
 logger = logging.getLogger(__name__)
 
@@ -147,6 +148,16 @@ def _score(result: OcrResult) -> float:
     return result.confidence * min(1.0, result.word_count / 25.0)
 
 
+GOOD_CONFIDENCE = 85.0
+
+
+def _good_enough(candidates: list[OcrResult]) -> bool:
+    if not candidates:
+        return False
+    best = max(candidates, key=_score)
+    return best.confidence >= GOOD_CONFIDENCE and best.word_count >= 10
+
+
 def extract_text(pre: PreprocessResult, lang: str = "eng") -> OcrResult:
     """Run OCR on the thresholded and the contrast-enhanced images and keep the better reading."""
     candidates: list[OcrResult] = []
@@ -159,9 +170,15 @@ def extract_text(pre: PreprocessResult, lang: str = "eng") -> OcrResult:
                 raise
             except OcrFailedError as exc:
                 errors.append(exc)
-        # A strong first result is good enough; skip the slower extra passes.
-        if candidates and max(candidates, key=_score).confidence >= 85 and max(c.word_count for c in candidates) >= 10:
+            # A strong reading is good enough; skip the slower extra passes.
+            if _good_enough(candidates):
+                break
+        if _good_enough(candidates):
             break
     if not candidates:
         raise OcrFailedError("The text reader could not process this image.")
-    return max(candidates, key=_score)
+    best = max(candidates, key=_score)
+    text, fixed = correct_text(best.text)
+    if fixed:
+        logger.info("OCR variant %s: corrected %d misread word(s)", best.variant, fixed)
+    return OcrResult(text=text, confidence=best.confidence, word_count=best.word_count, variant=best.variant)

@@ -55,8 +55,9 @@ the user never waits on an endless spinner.
    - tiny text and text cut off at the edges
 
    Serious problems stop the scan with a tip. Minor ones become warnings.
-3. **Preprocessing** (`image_preprocessing.py`): orientation (Tesseract OSD), grayscale, upscaling to at least 1600 px wide, deskew, denoising, CLAHE contrast and adaptive threshold (light-on-dark text is inverted first). The original image is never modified.
-4. **OCR** (`ocr_service.py`): Tesseract runs on two cleaned-up versions with two page layouts and keeps the best result (confidence × words).
+3. **Preprocessing** (`image_preprocessing.py`): grayscale; measure the typical letter height from characters that sit in text lines, then scale so letters are about 38 px tall (Tesseract's sweet spot; capped at 4 MP for speed); orientation check (Tesseract OSD) only when no horizontal text lines are found; deskew, denoising, CLAHE contrast and adaptive threshold (light-on-dark text is inverted first). The original image is never modified.
+4. **OCR** (`ocr_service.py`): Tesseract runs on up to two cleaned-up versions with two page layouts, stopping as soon as a reading is confident, and keeps the best result (confidence × words). Low-confidence lines of mostly non-words (packaging graphics) are dropped.
+4b. **Misread correction** (`ocr_correction.py`): a word that is neither in the food-label vocabulary (`data/food_lexicon.txt` plus every allergen term) nor a real English word (`data/english_words.txt`, from Tesseract's dictionary) is replaced by the uniquely closest vocabulary word, using an edit distance where typical OCR slips (l/i, c/e, rn/m, a dropped thin letter) cost less. Examples: `lodised` → `iodised`, `Patm` → `Palm`, `vanitta` → `vanilla`. Real words ("Pearl millet") and ties are left alone.
 5. **The user reviews and edits the text.** OCR is never assumed to be correct.
 6. **Parsing** (`ingredient_parser.py`):
    - normalises the text

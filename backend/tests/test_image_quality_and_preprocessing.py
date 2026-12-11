@@ -77,10 +77,11 @@ def test_light_text_on_dark_is_inverted(label_image):
     assert result.processed.mean() > 127
 
 
-def test_orientation_detector_is_used(label_image):
-    result = ip.preprocess(label_image, orientation_detector=lambda gray: 90)
+def test_orientation_detector_is_used_for_sideways_photos(label_image):
+    sideways = cv2.rotate(label_image, cv2.ROTATE_90_COUNTERCLOCKWISE)
+    result = ip.preprocess(sideways, orientation_detector=lambda gray: 90)
     assert result.rotation_applied == 90
-    assert result.oriented.shape[0] == label_image.shape[1]
+    assert result.oriented.shape[:2] == label_image.shape[:2]
 
 
 def test_orientation_detector_failure_is_ignored(label_image):
@@ -145,3 +146,32 @@ def test_real_photo_of_white_wheat_on_dark_is_read():
     img = cv2.imread(str(FIXTURES / "wheat_light_on_dark.jpg"))
     result = ocr_service.extract_text(ip.preprocess(img))
     assert "WHEAT" in result.text.upper()
+
+# --- Letter-size based scaling (2026-12-12) ---
+
+def test_letter_height_is_measured_from_text_lines(label_image):
+    from app.services.image_preprocessing import estimate_letter_height, to_grayscale
+    import cv2 as _cv2
+    gray = to_grayscale(label_image)
+    h = estimate_letter_height(gray)
+    assert h is not None
+    half = _cv2.resize(gray, None, fx=0.5, fy=0.5, interpolation=_cv2.INTER_AREA)
+    h2 = estimate_letter_height(half)
+    assert h2 == pytest.approx(h / 2, rel=0.25)
+
+
+def test_small_text_is_scaled_up_to_a_readable_size(label_image):
+    from app.services.image_preprocessing import TARGET_LETTER_HEIGHT, estimate_letter_height, preprocess, to_grayscale
+    import cv2 as _cv2
+    small = _cv2.resize(label_image, None, fx=0.4, fy=0.4, interpolation=_cv2.INTER_AREA)
+    result = preprocess(small)
+    assert result.scale > 1
+    after = estimate_letter_height(result.enhanced)
+    assert after == pytest.approx(TARGET_LETTER_HEIGHT, rel=0.35)
+
+
+def test_upright_text_skips_the_orientation_check(label_image):
+    from app.services.image_preprocessing import preprocess
+    calls = []
+    preprocess(label_image, orientation_detector=lambda g: calls.append(1) or 0)
+    assert calls == []
