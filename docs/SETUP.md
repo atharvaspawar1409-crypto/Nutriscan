@@ -133,6 +133,21 @@ The backend is set up for [Render](https://render.com)'s free plan with `render.
 Render redeploys automatically after every push. On the free plan the server sleeps after 15 minutes without
 requests and takes up to a minute to wake up; the app pings it on start so it's usually awake by the first scan.
 
+### 6c. Optional: the Claude label reader (most accurate text extraction)
+
+Tesseract is free but struggles with curved, glossy, blurry or tiny print. With an Anthropic API key the
+server reads each photo with Claude's vision instead, and falls back to Tesseract automatically if Claude
+can't be reached. Each scan costs a small amount on your Anthropic account, and the photo is sent to
+Anthropic's API to be read (NutriScan still stores nothing).
+
+1. Create an API key at <https://platform.claude.com> (Settings → API keys) and add billing credit there.
+2. On Render: open the service → **Environment** → add `ANTHROPIC_API_KEY` with the key as the value → Save.
+   Never put the key in the app, in Git or in chat. For local runs, put it in `backend/.env` instead.
+3. Render restarts the server. `GET /health` now shows `"vision_reader": "claude-opus-5-5"`.
+
+Optional settings: `VISION_MODEL` (default `claude-opus-5-5`), `VISION_EFFORT` (`low` by default; `medium`
+or `high` think longer on hard photos at a higher cost). Delete the key to turn the reader off.
+
 ## 7. Moving the project to another computer
 
 1. Install the tools (step 1) and clone the repository (step 2).

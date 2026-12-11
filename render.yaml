@@ -11,5 +11,7 @@ services:
     envVars:
       - key: SUPABASE_URL
         sync: false   # entered in the Render dashboard, never stored in Git
+      - key: ANTHROPIC_API_KEY
+        sync: false   # optional: turns on the Claude label reader; entered in the dashboard only
       - key: ENVIRONMENT
         value: production

@@ -35,6 +35,8 @@ class OcrResponse(BaseModel):
     quality: ImageQualityOut
     warnings: list[QualityIssueOut]
     processing_steps: list[str]
+    engine: str = Field(default="tesseract", description="Which reader produced the text: claude_vision or tesseract.")
+    uncertain_words: list[str] = Field(default_factory=list, description="Words the reader was unsure of; check these first.")
     notice: str = (
         "Text recognition can make mistakes. Please review and correct the text before analysis."
     )

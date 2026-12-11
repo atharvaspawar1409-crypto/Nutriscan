@@ -35,6 +35,18 @@ class Settings(BaseSettings):
     tesseract_cmd: str = ""
     tesseract_lang: str = "eng"
 
+    # Optional: Claude vision reads label photos far more accurately than Tesseract.
+    # Set ANTHROPIC_API_KEY as an environment variable on the server (never in the app or Git).
+    # Without it, the server uses Tesseract only.
+    anthropic_api_key: str = ""
+    vision_model: str = "claude-opus-5-5"
+    vision_effort: str = "low"
+    vision_timeout_s: float = 45.0
+
+    @property
+    def vision_enabled(self) -> bool:
+        return bool(self.anthropic_api_key.strip())
+
     max_upload_mb: float = 8.0
     # Comma-separated list of allowed browser origins (not needed for the mobile app).
     cors_origins: str = ""

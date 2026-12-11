@@ -10,6 +10,7 @@ numpy==2.5.5
 pytesseract==0.3.13
 PyJWT[crypto]==2.15.1
 httpx==0.29.0  # Open Food Facts lookups (safe alternatives)
+anthropic==2.20.0  # optional Claude vision label reading (only used when ANTHROPIC_API_KEY is set)
 
 # Testing
 pytest==9.2.0

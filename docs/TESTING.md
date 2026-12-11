@@ -25,7 +25,7 @@ The tests use fake services (`test/helpers.dart`), so they need no internet, Sup
 
 ```powershell
 cd D:\nutriscan\backend
-.\.venv\Scripts\python.exe -m pytest     # 188 tests, about 10 seconds
+.\.venv\Scripts\python.exe -m pytest     # 198 tests, about 10 seconds
 ```
 
 | File | What it checks |

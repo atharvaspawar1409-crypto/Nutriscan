@@ -26,6 +26,7 @@ from app.services.image_quality import assess_quality
 from app.services.image_validation import ImageValidationError, decode_image
 from app.services.ingredient_parser import parse_label
 from app.services.ocr_service import OcrFailedError, OcrUnavailableError, detect_orientation, extract_text
+from app.services.vision_reader import VisionUnavailableError, read_label
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/scan", tags=["scan"])
@@ -60,13 +61,38 @@ def _ocr_pipeline(data: bytes, settings: Settings) -> OcrResponse:
         acceptable=quality.acceptable,
     )
     issues = [QualityIssueOut(**asdict(i)) for i in quality.issues]
-    if not quality.acceptable:
+    if settings.vision_enabled:
+        # Claude reads blurry, dark or glossy photos that Tesseract cannot, and reports itself
+        # when a photo is unreadable, so quality problems become warnings instead of a rejection.
+        issues = [i.model_copy(update={"severity": "warning"}) for i in issues]
+    elif not quality.acceptable:
         first = next(i for i in quality.issues if i.severity == "blocking")
         raise ApiError(
             422,
             "image_quality",
             f"{first.message} {first.tip}",
             {"issues": [i.model_dump() for i in issues], "quality": quality_out.model_dump()},
+        )
+
+    vision = None
+    if settings.vision_enabled:
+        try:
+            vision = read_label(image, settings.anthropic_api_key, settings.vision_model,
+                                effort=settings.vision_effort, timeout=settings.vision_timeout_s)
+        except VisionUnavailableError as exc:
+            logger.warning("Claude vision unavailable (%s); falling back to Tesseract", exc)
+    if vision is not None:
+        if vision.legibility == "unreadable" or vision.word_count < MIN_OCR_WORDS or len(vision.text) < 5:
+            raise ApiError(
+                422,
+                "no_text",
+                "We couldn't find readable text in this photo. Make sure the ingredient list is in focus and fills the frame.",
+                {"quality": quality_out.model_dump()},
+            )
+        return _build_response(
+            text=vision.text, confidence=vision.confidence, word_count=vision.word_count,
+            quality_out=quality_out, issues=issues, steps=[f"claude_vision:{vision.model}"],
+            engine="claude_vision", uncertain_words=vision.uncertain_words, cut_off=vision.cut_off,
         )
 
     pre = preprocess(image, orientation_detector=detect_orientation)
@@ -85,9 +111,27 @@ def _ocr_pipeline(data: bytes, settings: Settings) -> OcrResponse:
             {"quality": quality_out.model_dump()},
         )
 
-    parsed = parse_label(ocr.text)
+    return _build_response(
+        text=ocr.text, confidence=ocr.confidence, word_count=ocr.word_count,
+        quality_out=quality_out, issues=issues, steps=pre.steps, engine="tesseract",
+    )
+
+
+def _build_response(*, text: str, confidence: float, word_count: int, quality_out: ImageQualityOut,
+                    issues: list[QualityIssueOut], steps: list[str], engine: str,
+                    uncertain_words: list[str] | None = None, cut_off: bool = False) -> OcrResponse:
+    uncertain_words = uncertain_words or []
+    parsed = parse_label(text)
     warnings = [i for i in issues if i.severity == "warning"]
-    if ocr.confidence < LOW_CONFIDENCE:
+    if uncertain_words:
+        shown = ", ".join(f'"{w}"' for w in uncertain_words[:8])
+        warnings.append(QualityIssueOut(
+            code="uncertain_words",
+            message=f"Some words were hard to read: {shown}.",
+            tip="Compare these words with the package and correct them before analysis.",
+            severity="warning",
+        ))
+    if confidence < LOW_CONFIDENCE:
         warnings.append(QualityIssueOut(
             code="low_ocr_confidence",
             message="Some words were hard to read and may be wrong.",
@@ -101,7 +145,7 @@ def _ocr_pipeline(data: bytes, settings: Settings) -> OcrResponse:
             tip="Make sure the photo shows the full ingredient list, including its heading.",
             severity="warning",
         ))
-    likely_incomplete = parsed.ends_abruptly or parsed.unbalanced_brackets or len(parsed.ingredients) < 2
+    likely_incomplete = cut_off or parsed.ends_abruptly or parsed.unbalanced_brackets or len(parsed.ingredients) < 2
     if likely_incomplete:
         warnings.append(QualityIssueOut(
             code="possibly_incomplete",
@@ -111,15 +155,17 @@ def _ocr_pipeline(data: bytes, settings: Settings) -> OcrResponse:
         ))
 
     return OcrResponse(
-        raw_text=ocr.text,
+        raw_text=text,
         ingredient_text=parsed.ingredient_text,
-        confidence=ocr.confidence,
-        word_count=ocr.word_count,
+        confidence=confidence,
+        word_count=word_count,
         ingredients_header_found=parsed.header_found,
         likely_incomplete=likely_incomplete,
         quality=quality_out,
         warnings=warnings,
-        processing_steps=pre.steps,
+        processing_steps=steps,
+        engine=engine,
+        uncertain_words=uncertain_words,
     )
 
 

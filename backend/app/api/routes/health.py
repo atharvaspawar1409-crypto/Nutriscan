@@ -18,6 +18,7 @@ async def health(settings: Settings = Depends(get_settings)) -> dict:
         "version": settings.app_version,
         "ocr_available": version is not None,
         "ocr_engine": f"tesseract {version}" if version else None,
+        "vision_reader": settings.vision_model if settings.vision_enabled else None,
         "auth_configured": bool(settings.supabase_url),
         "allergen_dictionary_version": get_dictionary().version,
     }
