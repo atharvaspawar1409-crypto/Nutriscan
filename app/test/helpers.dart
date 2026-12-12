@@ -5,6 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:nutriscan/models/allergy_profile_model.dart';
 import 'package:nutriscan/services/allergy_service.dart';
 import 'package:nutriscan/services/api_service.dart';
+import 'package:nutriscan/services/device_ocr_service.dart';
 import 'package:nutriscan/services/auth_service.dart';
 import 'package:nutriscan/services/history_service.dart';
 import 'package:nutriscan/services/notification_service.dart';
@@ -27,6 +28,8 @@ class MockScannerService extends Mock implements ScannerService {}
 
 class MockProductService extends Mock implements ProductService {}
 
+class MockDeviceOcrService extends Mock implements DeviceOcrService {}
+
 /// Fresh mocks wired into a real AppState.
 class TestHarness {
   TestHarness() {
@@ -38,6 +41,7 @@ class TestHarness {
       api: api,
       scanner: scanner,
       products: products,
+      deviceOcr: deviceOcr,
     ));
   }
 
@@ -48,6 +52,7 @@ class TestHarness {
   final api = MockApiService();
   final scanner = MockScannerService();
   final products = MockProductService();
+  final deviceOcr = MockDeviceOcrService();
   late final AppState state;
 
   /// Shows [screen] inside the real theme and AppScope. A phone-sized surface is used

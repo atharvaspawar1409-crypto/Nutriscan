@@ -7,6 +7,7 @@ import '../models/scan_model.dart';
 import '../models/user_model.dart';
 import '../services/allergy_service.dart';
 import '../services/api_service.dart';
+import '../services/device_ocr_service.dart';
 import '../services/auth_service.dart';
 import '../services/history_service.dart';
 import '../services/notification_service.dart';
@@ -23,6 +24,7 @@ class AppServices {
     required this.api,
     required this.scanner,
     required this.products,
+    required this.deviceOcr,
   });
 
   final AuthService auth;
@@ -32,6 +34,7 @@ class AppServices {
   final ApiService api;
   final ScannerService scanner;
   final ProductService products;
+  final DeviceOcrService deviceOcr;
 }
 
 /// Shared, real data shown across screens (no demo values). Screens listen to it and

@@ -52,6 +52,7 @@ android {
             // Uses your own upload key when android/key.properties exists; otherwise the debug
             // key, which is fine for sharing a test APK but NOT for the Play Store.
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }

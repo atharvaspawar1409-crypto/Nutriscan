@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/api_service.dart';
+import '../models/scan_model.dart';
 import '../services/app_exception.dart';
+import '../services/device_ocr_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
@@ -30,7 +32,7 @@ class _ImagePreviewScreenState extends State<ImagePreviewScreen> {
   int _step = 0;
   AppException? _error;
 
-  static const _steps = ['Checking photo quality', 'Enhancing the image', 'Reading the text'];
+  static const _steps = ['Reading the text', 'Finding the ingredient list', 'Checking for misreads'];
 
   Future<void> _crop() async {
     try {
@@ -42,7 +44,8 @@ class _ImagePreviewScreenState extends State<ImagePreviewScreen> {
   }
 
   Future<void> _process() async {
-    final api = AppScope.read(context).services.api;
+    final services = AppScope.read(context).services;
+    final api = services.api;
     setState(() {
       _processing = true;
       _error = null;
@@ -53,7 +56,7 @@ class _ImagePreviewScreenState extends State<ImagePreviewScreen> {
       if (mounted && _processing) setState(() => _step = i);
     });
     try {
-      final result = await api.extractText(_image);
+      final result = await _read(api, services.deviceOcr);
       if (!mounted) return;
       await Navigator.pushReplacement(
         context,
@@ -66,6 +69,25 @@ class _ImagePreviewScreenState extends State<ImagePreviewScreen> {
       if (mounted) setState(() => _processing = false);
     }
   }
+
+  /// Reads the label on the phone first (free and offline; only the text goes to the server).
+  /// The photo is sent to the server only when the phone can't read it, or when the server
+  /// has the more accurate Claude reader turned on.
+  Future<OcrResult> _read(ApiService api, DeviceOcrService deviceOcr) async {
+    if (!api.serverReadsWithVision) {
+      final local = await deviceOcr.read(_image);
+      if (local != null && local.wordCount >= minDeviceWords) {
+        try {
+          return await api.cleanDeviceText(local);
+        } on AppException catch (e) {
+          if (e.code != 'no_text') rethrow;
+        }
+      }
+    }
+    return api.extractText(_image);
+  }
+
+  static const minDeviceWords = 3;
 
   @override
   Widget build(BuildContext context) {
@@ -109,8 +131,8 @@ class _ImagePreviewScreenState extends State<ImagePreviewScreen> {
               Text('Is the ingredient list clear and complete?', style: text.titleMedium),
               const SizedBox(height: 4),
               Text(
-                'Crop to just the ingredients for the best result. Your photo is only used to read the '
-                'text and is not stored.',
+                'Crop to just the ingredients for the best result. The text is read on your phone, and '
+                'the photo is not stored.',
                 style: text.bodyMedium,
               ),
               const SizedBox(height: 16),

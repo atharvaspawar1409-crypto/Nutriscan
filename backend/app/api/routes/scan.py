@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import asdict
 
 from fastapi import APIRouter, Depends, File, UploadFile
@@ -15,6 +16,7 @@ from app.schemas.scan import (
     AllergenMatchOut,
     AnalyzeRequest,
     AnalyzeResponse,
+    DeviceTextRequest,
     ImageQualityOut,
     OcrResponse,
     QualityIssueOut,
@@ -25,6 +27,7 @@ from app.services.image_preprocessing import preprocess
 from app.services.image_quality import assess_quality
 from app.services.image_validation import ImageValidationError, decode_image
 from app.services.ingredient_parser import parse_label
+from app.services.ocr_correction import correct_text, english_words, vocabulary
 from app.services.ocr_service import OcrFailedError, OcrUnavailableError, detect_orientation, extract_text
 from app.services.vision_reader import VisionUnavailableError, read_label
 
@@ -34,6 +37,43 @@ router = APIRouter(prefix="/api/scan", tags=["scan"])
 ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/jpg", "image/png", "image/webp", "application/octet-stream", None, ""}
 MIN_OCR_WORDS = 3
 LOW_CONFIDENCE = 60.0
+
+
+@router.post("/text", response_model=OcrResponse, summary="Clean up label text read on the phone")
+async def scan_device_text(
+    body: DeviceTextRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+) -> OcrResponse:
+    """The app reads the photo on the phone (Google ML Kit) and sends only the text here.
+    The same misread correction, ingredient parsing and warnings as photo scans are applied."""
+    result = await run_in_threadpool(_device_text_pipeline, body)
+    logger.info("Device text processed: words=%d confidence=%.0f", result.word_count, result.confidence)
+    return result
+
+
+_WORD = re.compile(r"[A-Za-z]{2,}")
+
+
+def estimate_confidence(text: str) -> float:
+    """Share of words that are real words or food-label terms, as a 0-100 score."""
+    words = [w.lower() for w in _WORD.findall(text)]
+    if not words:
+        return 0.0
+    known = vocabulary() | english_words()
+    return round(100.0 * sum(w in known for w in words) / len(words), 1)
+
+
+def _device_text_pipeline(body: DeviceTextRequest) -> OcrResponse:
+    raw = "\n".join(line.rstrip() for line in body.text.replace("\r", "").split("\n") if line.strip())
+    text, fixed = correct_text(raw)
+    word_count = len(text.split())
+    if word_count < MIN_OCR_WORDS or len(text.strip()) < 5:
+        raise ApiError(422, "no_text",
+                       "We couldn't find readable text in this photo. Make sure the ingredient list is in focus and fills the frame.")
+    confidence = body.confidence if body.confidence is not None else estimate_confidence(text)
+    steps = [f"device_ocr:{body.engine}"] + ([f"corrected_words:{fixed}"] if fixed else [])
+    return _build_response(text=text, confidence=confidence, word_count=word_count, quality_out=None,
+                           issues=[], steps=steps, engine=body.engine)
 
 
 async def _read_upload(file: UploadFile, max_bytes: int) -> bytes:
@@ -117,7 +157,7 @@ def _ocr_pipeline(data: bytes, settings: Settings) -> OcrResponse:
     )
 
 
-def _build_response(*, text: str, confidence: float, word_count: int, quality_out: ImageQualityOut,
+def _build_response(*, text: str, confidence: float, word_count: int, quality_out: ImageQualityOut | None,
                     issues: list[QualityIssueOut], steps: list[str], engine: str,
                     uncertain_words: list[str] | None = None, cut_off: bool = False) -> OcrResponse:
     uncertain_words = uncertain_words or []

@@ -171,8 +171,8 @@ What we store (in your private Supabase account):
 • In-app notifications about your account.
 
 What we do NOT store:
-• Label photos. A photo is sent securely to the NutriScan server, read in memory, and discarded immediately. It is never saved to disk or uploaded to storage.
-  To read the text accurately, the server passes the photo to Anthropic's Claude API, which returns the text. NutriScan does not keep the photo.
+• Label photos. The text is normally read on your phone, and only the text is sent to the NutriScan server. If the phone can't read a photo, the photo is sent securely to the server, read in memory and discarded immediately. It is never saved to disk or uploaded to storage.
+  If the optional Claude reader is turned on, the server passes the photo to Anthropic's Claude API to read the text. NutriScan does not keep the photo.
 • Your password. It is handled only by Supabase Authentication.
 
 Who can see your data:

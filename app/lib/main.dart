@@ -6,6 +6,7 @@ import 'app.dart';
 import 'config/app_config.dart';
 import 'services/allergy_service.dart';
 import 'services/api_service.dart';
+import 'services/device_ocr_service.dart';
 import 'services/auth_service.dart';
 import 'services/history_service.dart';
 import 'services/notification_service.dart';
@@ -46,6 +47,7 @@ Future<void> main() async {
     api: ApiService(tokenProvider: auth.validAccessToken),
     scanner: ScannerService(),
     products: ProductService(client),
+    deviceOcr: DeviceOcrService(),
   );
   runApp(NutriScanApp(state: AppState(services)));
 }

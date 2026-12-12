@@ -11,6 +11,7 @@ import '../models/allergen_model.dart';
 import '../models/scan_model.dart';
 import '../utils/constants.dart';
 import 'app_exception.dart';
+import 'device_ocr_service.dart';
 import 'product_service.dart';
 
 /// Thrown when the photo isn't good enough to read. Carries tips to show the user.
@@ -35,6 +36,10 @@ class ApiService {
 
   bool get isConfigured => _baseUrl.startsWith('http');
 
+  /// True when the server reads photos with Claude vision (more accurate than reading on the
+  /// phone). Learned from GET /health.
+  bool serverReadsWithVision = false;
+
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
 
   void _ensureConfigured() {
@@ -53,6 +58,7 @@ class ApiService {
       final res = await _client.get(_uri('/health')).timeout(const Duration(seconds: 6));
       if (res.statusCode != 200) return false;
       final body = jsonDecode(res.body) as Map<String, dynamic>;
+      serverReadsWithVision = body['vision_reader'] != null;
       return body['ocr_available'] == true;
     } catch (_) {
       return false;
@@ -70,6 +76,25 @@ class ApiService {
     try {
       final streamed = await _client.send(request).timeout(AppDurations.ocrTimeout);
       final res = await http.Response.fromStream(streamed);
+      return OcrResult.fromMap(_decode(res));
+    } catch (e) {
+      throw _wrap(e, 'We couldn\'t read the label. Please try again.');
+    }
+  }
+
+  /// POST /api/scan/text with text the phone read itself. Only the text is sent, not the photo.
+  /// The server fixes common misreads, finds the ingredient list and adds review warnings.
+  Future<OcrResult> cleanDeviceText(DeviceOcrText local) async {
+    _ensureConfigured();
+    final token = await tokenProvider();
+    try {
+      final res = await _client
+          .post(
+            _uri('/api/scan/text'),
+            headers: {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'},
+            body: jsonEncode({'text': local.text, 'confidence': local.confidence, 'engine': 'mlkit'}),
+          )
+          .timeout(AppDurations.networkTimeout);
       return OcrResult.fromMap(_decode(res));
     } catch (e) {
       throw _wrap(e, 'We couldn\'t read the label. Please try again.');

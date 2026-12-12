@@ -70,7 +70,8 @@ flutter run --dart-define-from-file=config/dev.json
 
 ## Privacy in one paragraph
 
-Label photos are sent to the NutriScan server only to be read. The server keeps them in memory and never
+The label text is normally read on the phone with Google ML Kit, and only the text is sent to the NutriScan server.
+If the phone can't read a photo, the photo is sent to the server only to be read. The server keeps them in memory and never
 writes them to disk or cloud storage. When the optional Claude reader is turned on (an `ANTHROPIC_API_KEY` on the server), the
 server sends the photo to Anthropic's Claude API to read the text, and keeps nothing. On the phone, photos are kept in the app's private cache and deleted
 as soon as you leave the scanner. Only the **text** and the **result** are saved, and only if you tap

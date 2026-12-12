@@ -25,6 +25,15 @@ class ImageQualityOut(BaseModel):
     acceptable: bool
 
 
+class DeviceTextRequest(BaseModel):
+    """Text that the phone read on-device (Google ML Kit), sent for clean-up and parsing."""
+
+    text: str = Field(min_length=1, max_length=20000)
+    confidence: float | None = Field(default=None, ge=0, le=100,
+                                     description="Average on-device recognition confidence (0-100), if known.")
+    engine: str = Field(default="mlkit", max_length=40)
+
+
 class OcrResponse(BaseModel):
     raw_text: str = Field(description="Everything the OCR engine read, line by line.")
     ingredient_text: str = Field(description="The ingredient section found in the text (normalised).")
@@ -32,7 +41,7 @@ class OcrResponse(BaseModel):
     word_count: int
     ingredients_header_found: bool
     likely_incomplete: bool
-    quality: ImageQualityOut
+    quality: ImageQualityOut | None = None
     warnings: list[QualityIssueOut]
     processing_steps: list[str]
     engine: str = Field(default="tesseract", description="Which reader produced the text: claude_vision or tesseract.")
