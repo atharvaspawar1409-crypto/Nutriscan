@@ -2,6 +2,14 @@
 
 **Know What's Inside. Choose With Confidence.**
 
+![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)
+![Not a medical device](https://img.shields.io/badge/Not_a_medical_device-reading_aid_only-orange)
+![Flutter](https://img.shields.io/badge/Flutter-3.50%2B-02569B?logo=flutter&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.14%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?logo=supabase&logoColor=white)
+![Licence](https://img.shields.io/badge/Licence-MIT-blue)
+
 NutriScan is an Android app that helps people with food allergies read packaged-food labels. You photograph
 the ingredient list, check the text the app reads, and NutriScan compares it with the allergens in your
 allergy profile. It shows a clear result with the reason for every match.
