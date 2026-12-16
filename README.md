@@ -30,15 +30,15 @@ nutriscan/
 - **Accounts.** Sign up, email confirmation, log in, password reset, staying logged in, log out and account deletion (Supabase Auth).
 - **Allergy profiles.** Several profiles (for example "Me", "Mum"), 9 common allergens as chips, your own custom allergens, notes, and one active profile.
 - **Scanner.** Live camera with a guide frame, flash, gallery upload, crop and rotate.
-- **Photo checks.** Blur, darkness, glare, tiny text, cut-off labels and "no text" are caught *before* reading, with a tip to fix each one.
-- **Text reading (OCR).** The server cleans up the image (OpenCV), then reads it (Tesseract). You can edit the text before analysis, because OCR makes mistakes.
+- **Photo checks.** [On the phone / On the server], blur, darkness, glare, tiny text, cut-off labels and "no text" are caught *before* reading, with a tip to fix each one.
+- **Text reading (OCR).** The phone reads the label with Google ML Kit. If it can't, the server cleans up the image (OpenCV) and reads it with Tesseract. [An optional Claude reader can be enabled on the server.] You can edit the text before analysis, because OCR makes mistakes.
 - **Allergen engine.** Exact, phrase, synonym and context matches, careful fuzzy matching and ambiguous terms. "May contain" statements are listed separately.
 - **Results.** A status shown by colour, icon *and* text, an explanation for each match, a "check these yourself" list and the full ingredient list.
 - **History.** Saved scans with search, result and date filters, details, deleting one scan and clearing all.
 - **Safe alternatives.** Shows only verified product records. The product database is empty by default, so you see an honest "not available yet" message, never invented products.
 - **Nutrition insights.** General, educational label-reading guides. These are not medical advice.
-- **Notifications.** Created only when something real happens: account created, profile changed, scan saved.
-
+- **Notifications.** In-app notices for account, profile and saved-scan events.
+  
 ## Quick start
 
 New to Flutter or Python? Follow **[docs/SETUP.md](docs/SETUP.md)** step by step. In short:
@@ -68,18 +68,30 @@ flutter run --dart-define-from-file=config/dev.json
 | [docs/BUILD_APK.md](docs/BUILD_APK.md) | Building an APK to share, release signing, and what a public release needs |
 | [backend/README.md](backend/README.md) | API endpoints and how to extend the allergen dictionary |
 
-## Privacy in one paragraph
+## Privacy
 
-The label text is normally read on the phone with Google ML Kit, and only the text is sent to the NutriScan server.
-If the phone can't read a photo, the photo is sent to the server only to be read. The server keeps them in memory and never
-writes them to disk or cloud storage. When the optional Claude reader is turned on (an `ANTHROPIC_API_KEY` on the server), the
-server sends the photo to Anthropic's Claude API to read the text, and keeps nothing. On the phone, photos are kept in the app's private cache and deleted
-as soon as you leave the scanner. Only the **text** and the **result** are saved, and only if you tap
-*Save scan*. They go to your private Supabase tables, which Row Level Security locks to your account.
-Passwords are handled only by Supabase Auth.
+**On the phone**
+- Label text is normally read on the device with Google ML Kit. Only the text is sent to the NutriScan server.
+- Photos stay in the app's private cache and are deleted as soon as you leave the scanner.
+
+**On the NutriScan server**
+- If the phone can't read a photo, the photo is sent to the server to be read. The server holds it in memory only and never writes it to disk or cloud storage.
+
+**Optional Claude reader**
+- Active only when the server has an `ANTHROPIC_API_KEY`. When it is on, the server sends the photo to Anthropic's Claude API to read the text. NutriScan keeps nothing, but the photo does leave your server and is handled by Anthropic under [Anthropic's data-handling terms](LINK).
+- [Say here whether and where the app tells users about this.]
+
+**What is saved**
+- Only if you tap *Save scan*: the label text and the result.
+- Your allergy profiles (names, selected and custom allergens, notes).
+- All of it lives in your private Supabase tables, locked to your account by Row Level Security.
+- Deleting your account removes [all of it, confirm].
+- Passwords are handled only by Supabase Auth.
 
 ## Tech stack
 
 Flutter 3.50 · Dart 3.14 · Material 3 · Google Fonts (Poppins, Cormorant Garamond, bundled) · flutter_animate ·
 camera · image_picker · image_cropper · supabase_flutter — Python 3.14 · FastAPI · OpenCV · Tesseract 5 ·
 Pydantic — Supabase Auth, Postgres, Row Level Security.
+
+
