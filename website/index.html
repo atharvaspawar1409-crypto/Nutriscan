@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NutriScan – Know What's Inside. Choose With Confidence.</title>
+<meta name="description" content="NutriScan is an Android app that reads food labels and checks them against your allergy profile.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2319365C'/><text x='50' y='68' font-size='56' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>N</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="#top">NutriScan</a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#privacy">Privacy</a>
+      <a class="btn small" href="#download">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-in">
+      <div>
+        <h1>Know What's Inside.<br>Choose With Confidence.</h1>
+        <p class="lead">NutriScan helps people with food allergies read packaged-food labels. Take a photo of the ingredient list and the app checks it against your allergy profile, with a clear reason for every match.</p>
+        <p><a class="btn" href="#download">Download for Android</a> <a class="btn ghost" href="#how">See how it works</a></p>
+      </div>
+      <div class="phone" aria-hidden="true">
+        <div class="screen">
+          <div class="chip red">Potential allergen detected</div>
+          <p class="ing">Ingredients: wheat flour, sugar, <mark>milk powder</mark>, cocoa, <mark>soy lecithin</mark>…</p>
+          <div class="match"><b>Milk</b> found as "milk powder"</div>
+          <div class="match"><b>Soy</b> found as "soy lecithin"</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" class="wrap">
+    <h2>How it works</h2>
+    <div class="grid3">
+      <div class="card"><span class="num">1</span><h3>Set up your profile</h3><p>Choose your allergens from common ones or add your own. You can keep several profiles, like "Me" or "Mum".</p></div>
+      <div class="card"><span class="num">2</span><h3>Scan the label</h3><p>Photograph the ingredient list. The app warns you about blur, glare or dark photos before reading.</p></div>
+      <div class="card"><span class="num">3</span><h3>See a clear result</h3><p>Check the text it read, fix any mistakes, and get a result shown by colour, icon and words.</p></div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2>What the results mean</h2>
+    <div class="grid3">
+      <div class="card red"><h3>🔴 Potential allergen detected</h3><p>A selected allergen, or another name for it, appears in the ingredients.</p></div>
+      <div class="card yellow"><h3>🟡 Manual verification required</h3><p>Something is unclear: an ambiguous ingredient, unreadable text, or an unclear "may contain" line.</p></div>
+      <div class="card green"><h3>🟢 No selected allergen detected</h3><p>Nothing matched in the readable text. This does not guarantee the product is allergen-free.</p></div>
+    </div>
+    <p class="note"><b>Important:</b> NutriScan is a reading aid, not a medical device. It never says a product is "safe". Always check the full packaging.</p>
+  </section>
+
+  <section id="features" class="wrap">
+    <h2>Features</h2>
+    <div class="grid3">
+      <div class="card"><h3>Allergy profiles</h3><p>Nine common allergens as chips, plus your own custom allergens and notes.</p></div>
+      <div class="card"><h3>Smart label reading</h3><p>Image clean-up with OpenCV and text reading with Tesseract, with on-phone reading when possible.</p></div>
+      <div class="card"><h3>Allergen engine</h3><p>Matches exact words, synonyms and context, and lists "may contain" statements separately.</p></div>
+      <div class="card"><h3>Scan history</h3><p>Save scans, then search and filter them. Delete one or clear everything.</p></div>
+      <div class="card"><h3>Safe alternatives</h3><p>Only verified products are shown. Nothing is ever invented.</p></div>
+      <div class="card"><h3>Nutrition guides</h3><p>General, educational tips on reading labels. Not medical advice.</p></div>
+    </div>
+  </section>
+
+  <section id="privacy" class="wrap">
+    <h2>Privacy</h2>
+    <p>Label text is normally read on your phone and only the text goes to the NutriScan server. If the phone can't read a photo, it is sent to the server only to be read, kept in memory and never stored. Scans are saved only if you tap <i>Save scan</i>, in a private database locked to your account.</p>
+  </section>
+
+  <section id="download" class="wrap download">
+    <h2>Download</h2>
+    <p>NutriScan is a student project for Android. This is a test build, so it may have rough edges.</p>
+    <p><a class="btn" id="apk-link" href="https://github.com/atharvaspawar1409-crypto/Nutriscan/releases/latest" target="_blank" rel="noopener">Download the APK</a></p>
+    <p class="small-print">After downloading, open the file and allow "Install unknown apps" if Android asks.</p>
+    <p class="small-print">Backend status: <span id="status">checking…</span> <span class="hint">(the free server sleeps when idle, so the first check can take up to a minute)</span></p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>NutriScan · <a href="https://github.com/atharvaspawar1409-crypto/Nutriscan" target="_blank" rel="noopener">Source code on GitHub</a></p>
+  </div>
+</footer>
+<script src="script.js"></script>
+</body>
+</html>
