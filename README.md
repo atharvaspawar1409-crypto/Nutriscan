@@ -245,11 +245,3 @@ Tesseract 5+ · Pydantic · optional Anthropic Claude API (server-side text read
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the parts fit together, the scan pipeline, database design, security and privacy |
 | [docs/BUILD_APK.md](docs/BUILD_APK.md) | Building an APK to share, release signing, and what a public release needs |
 | [backend/README.md](backend/README.md) | API endpoints and how to extend the allergen dictionary |
-
-## Status
-
-Prototype. [TODO: one line on what is and isn't ready, for example "not yet published to the Play Store"]
-
-## Licence
-
-[TODO: licence name]. See [LICENSE](LICENSE).
