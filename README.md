@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="docs/images/logo.png" alt="NutriScan logo" width="110">
-
 # NutriScan
 
 **Know What's Inside. Read Labels More Carefully.**
@@ -43,10 +41,10 @@ You photograph the ingredient list, check the text the app reads, and NutriScan 
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/01-login.jpg" alt="Log in screen with the NutriScan mascot" width="170"></td>
-    <td align="center"><img src="docs/images/02-signup.jpg" alt="Create account screen" width="170"></td>
-    <td align="center"><img src="docs/images/03-home.jpg" alt="Home screen with active profile, saved scans and shortcuts" width="170"></td>
-    <td align="center"><img src="docs/images/06-profile-edit.jpg" alt="Edit profile with common allergen chips, a custom allergen and notes" width="170"></td>
+    <td align="center"><img src="images/01-login.jpg" alt="Log in screen with the NutriScan mascot" width="170"></td>
+    <td align="center"><img src="images/02-signup.jpg" alt="Create account screen" width="170"></td>
+    <td align="center"><img src="images/03-home.jpg" alt="Home screen with active profile, saved scans and shortcuts" width="170"></td>
+    <td align="center"><img src="images/06-profile-edit.jpg" alt="Edit profile with common allergen chips, a custom allergen and notes" width="170"></td>
   </tr>
   <tr>
     <td align="center"><b>Log in</b></td>
@@ -60,10 +58,10 @@ You photograph the ingredient list, check the text the app reads, and NutriScan 
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/07-scan.jpg" alt="Camera scanner with guide frame, flash, gallery and manual entry buttons" width="170"></td>
-    <td align="center"><img src="docs/images/08-result-top.jpg" alt="Red result: potential allergens found, with a warning that the text may be incomplete" width="170"></td>
-    <td align="center"><img src="docs/images/09-result-matches.jpg" alt="List of matches, each with the ingredient, the reason and the label text" width="170"></td>
-    <td align="center"><img src="docs/images/10-result-check.jpg" alt="Check these yourself list with an unclear peanut match" width="170"></td>
+    <td align="center"><img src="images/07-scan.jpg" alt="Camera scanner with guide frame, flash, gallery and manual entry buttons" width="170"></td>
+    <td align="center"><img src="images/08-result-top.jpg" alt="Red result: potential allergens found, with a warning that the text may be incomplete" width="170"></td>
+    <td align="center"><img src="images/09-result-matches.jpg" alt="List of matches, each with the ingredient, the reason and the label text" width="170"></td>
+    <td align="center"><img src="images/10-result-check.jpg" alt="Check these yourself list with an unclear peanut match" width="170"></td>
   </tr>
   <tr>
     <td align="center"><b>Scan</b><br><sub>Guide frame, flash, gallery</sub></td>
@@ -80,10 +78,10 @@ You photograph the ingredient list, check the text the app reads, and NutriScan 
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/04-home-explore.jpg" alt="Home shortcuts: scan, profiles, history, alternatives, insights, settings" width="150"></td>
-    <td align="center"><img src="docs/images/05-profiles.jpg" alt="List of allergy profiles with the active profile highlighted" width="150"></td>
-    <td align="center"><img src="docs/images/11-result-precautions.jpg" alt="May contain statements, analysed ingredients and result actions" width="150"></td>
-    <td align="center"><img src="docs/images/12-alternatives.jpg" alt="Alternative product search by food type" width="150"></td>
+    <td align="center"><img src="images/04-home-explore.jpg" alt="Home shortcuts: scan, profiles, history, alternatives, insights, settings" width="150"></td>
+    <td align="center"><img src="images/05-profiles.jpg" alt="List of allergy profiles with the active profile highlighted" width="150"></td>
+    <td align="center"><img src="images/11-result-precautions.jpg" alt="May contain statements, analysed ingredients and result actions" width="150"></td>
+    <td align="center"><img src="images/12-alternatives.jpg" alt="Alternative product search by food type" width="150"></td>
   </tr>
   <tr>
     <td align="center"><sub>Home shortcuts</sub></td>
@@ -99,9 +97,9 @@ You photograph the ingredient list, check the text the app reads, and NutriScan 
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/4-result-red.png" alt="Red result: potential allergen detected" width="200"></td>
-    <td align="center"><img src="docs/images/4-result-yellow.png" alt="Yellow result: manual verification required" width="200"></td>
-    <td align="center"><img src="docs/images/4-result-green.png" alt="Green result: no selected allergen detected" width="200"></td>
+    <td align="center"><img src="images/4-result-red.png" alt="Red result: potential allergen detected" width="200"></td>
+    <td align="center"><img src="images/4-result-yellow.png" alt="Yellow result: manual verification required" width="200"></td>
+    <td align="center"><img src="dimages/4-result-green.png" alt="Green result: no selected allergen detected" width="200"></td>
   </tr>
   <tr>
     <td align="center">🔴 <b>Potential allergen detected</b></td>
