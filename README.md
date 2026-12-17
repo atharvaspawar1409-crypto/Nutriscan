@@ -97,11 +97,6 @@ You photograph the ingredient list, check the text the app reads, and NutriScan 
 
 <table>
   <tr>
-    <td align="center"><img src="images/4-result-red.png" alt="Red result: potential allergen detected" width="200"></td>
-    <td align="center"><img src="images/4-result-yellow.png" alt="Yellow result: manual verification required" width="200"></td>
-    <td align="center"><img src="dimages/4-result-green.png" alt="Green result: no selected allergen detected" width="200"></td>
-  </tr>
-  <tr>
     <td align="center">🔴 <b>Potential allergen detected</b></td>
     <td align="center">🟡 <b>Manual verification required</b></td>
     <td align="center">🟢 <b>No selected allergen detected</b></td>
